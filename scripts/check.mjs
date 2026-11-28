@@ -7,7 +7,10 @@ const files = [
   'src/components/layout/AppLayout.jsx','src/components/layout/NavBar.jsx','src/components/products/ProductCard.jsx',
   'src/pages/Home.jsx','src/pages/Marketplace.jsx','src/pages/ProductDetail.jsx','src/pages/Login.jsx','src/pages/Register.jsx',
   'src/pages/ForgotPassword.jsx','src/pages/ResetPassword.jsx','src/pages/Cart.jsx','src/pages/Checkout.jsx','src/pages/Orders.jsx','src/pages/Profile.jsx','src/pages/NotFound.jsx',
-  'src/pages/seller/ProductForm.jsx','src/pages/seller/SellerDashboard.jsx'
+  'src/pages/seller/ProductForm.jsx','src/pages/seller/SellerDashboard.jsx',
+  'src/lib/payment.js','src/components/SellerPaymentPanel.jsx','src/pages/CheckoutModule11.jsx',
+  'src/pages/OrderDetailModule13.jsx','src/pages/seller/SellerDashboardModule13.jsx','src/api/commerce.js',
+  'api/orders.js','api/_lib/payment/MockPaymentProvider.js'
 ]
 
 let errors = 0

@@ -3,6 +3,13 @@ import {
   normalizeSearchDisplay,
 } from '@/lib/text'
 
+/*
+  Componentes básicos do design system (ver DESIGN.md).
+  - primary: ação principal (coral sólido, AA)
+  - secondary: ação institucional (azul-marinho)
+  - outline / ghost / danger
+  Todos têm no mínimo 44px de altura no tamanho md.
+*/
 export function Button({
   className = '',
   variant = 'primary',
@@ -11,24 +18,26 @@ export function Button({
   ...props
 }) {
   const sizes = {
-    sm: 'px-3 py-2 text-xs',
-    md: 'px-4 py-2.5 text-sm',
-    lg: 'px-5 py-3 text-sm',
+    sm: 'min-h-9 px-3 text-sm',
+    md: 'min-h-11 px-4 text-[0.9375rem]',
+    lg: 'min-h-12 px-5 text-base',
   }
 
   const variants = {
-    primary: 'gradient-btn',
+    primary: 'btn-accent',
+    secondary:
+      'bg-[#0D1273] text-white hover:bg-navy-700',
     outline:
-      'bg-white border border-gray-200 text-[#0D1273] hover:bg-[#5A5FBF]/5',
+      'border border-line bg-surface text-brand hover:border-navy-300 hover:bg-navy-50',
     ghost:
-      'bg-transparent text-[#0D1273] hover:bg-[#5A5FBF]/10',
+      'bg-transparent text-brand hover:bg-navy-50',
     danger:
-      'bg-red-50 text-red-600 hover:bg-red-100',
+      'bg-danger-soft text-danger hover:bg-red-100',
   }
 
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-xl font-medium transition-all duration-200 ease-in-out disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`quex-press inline-flex items-center justify-center gap-0 rounded-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size] || sizes.md} ${variants[variant] || variants.primary} ${className}`}
       {...props}
     >
       {children}
@@ -76,7 +85,7 @@ export const Input = React.forwardRef(function Input(
       ref={ref}
       type={type}
       placeholder={placeholder}
-      className={`input-base transition-colors duration-200 ease-in-out ${className}`}
+      className={`input-base ${className}`}
       onChange={
         onChange
           ? handleChange
@@ -107,18 +116,18 @@ export const InputWithIcon =
           {Icon && (
             <Icon
               aria-hidden="true"
-              className={`pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-gray-400 ${iconClassName}`}
+              className={`pointer-events-none absolute left-3.5 top-1/2 z-10 h-[18px] w-[18px] -translate-y-1/2 text-ink-subtle ${iconClassName}`}
             />
           )}
 
           <Input
             ref={ref}
-            className={`${rightElement ? 'pr-11' : ''} ${className}`}
+            className={`${rightElement ? 'pr-12' : ''} ${className}`}
             {...props}
           />
 
           {rightElement && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
               {rightElement}
             </div>
           )}
@@ -133,7 +142,7 @@ export function Textarea({
 }) {
   return (
     <textarea
-      className={`input-base resize-none transition-colors duration-200 ease-in-out ${className}`}
+      className={`input-base resize-none ${className}`}
       {...props}
     />
   )
@@ -146,7 +155,7 @@ export function Label({
 }) {
   return (
     <label
-      className={`block text-sm font-medium text-[#0D1273] ${className}`}
+      className={`block text-[0.9375rem] font-medium text-brand ${className}`}
       {...props}
     >
       {children}
@@ -160,7 +169,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${className}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${className}`}
     >
       {children}
     </span>
@@ -174,7 +183,7 @@ export function Select({
 }) {
   return (
     <select
-      className={`input-base transition-colors duration-200 ease-in-out ${className}`}
+      className={`input-base ${className}`}
       {...props}
     >
       {children}
@@ -192,10 +201,15 @@ export function Field({
       <Label>{label}</Label>
       {children}
       {hint && (
-        <p className="text-xs text-gray-400">
+        <p className="text-sm text-ink-muted">
           {hint}
         </p>
       )}
     </div>
   )
+}
+
+// Bloco de carregamento com a forma do conteúdo que vai aparecer.
+export function Skeleton({ className = '' }) {
+  return <div aria-hidden="true" className={`quex-skeleton rounded-md ${className}`} />
 }

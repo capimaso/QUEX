@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import {
   ArrowLeft,
+  Banknote,
   CheckCircle2,
   CreditCard,
   MapPin,
   Package,
   Store,
   Truck,
+  XCircle,
 } from 'lucide-react'
 import {
   Link,
@@ -27,6 +29,11 @@ import {
   Button,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import {
+  formatDateTime,
+  paymentMethodLabel,
+  paymentStatus,
+} from '@/lib/payment'
 
 const money = value =>
   Number(value || 0).toLocaleString('pt-BR', {
@@ -110,10 +117,13 @@ export default function OrderDetailModule13() {
     )
   }
 
+  const isCash = order.payment?.method === 'dinheiro'
+  const payStatus = paymentStatus(order.payment?.status)
+
   const confirmPayment = async () => {
     if (!order.payment?.gateway_id) {
       return toast.error(
-        'O pedido não possui um pagamento mock válido.'
+        'Este pedido não tem um pagamento para confirmar.'
       )
     }
 
@@ -128,7 +138,7 @@ export default function OrderDetailModule13() {
       await load()
 
       toast.success(
-        'Pagamento simulado aprovado! O pedido está em preparo.'
+        'Pagamento aprovado! O pedido está em preparo.'
       )
     } catch (error) {
       toast.error(
@@ -172,36 +182,81 @@ export default function OrderDetailModule13() {
         <OrderStatusBadge status={order.status} />
       </div>
 
-      {order.status === 'aguardando_pagamento' && (
-        <section className="mb-6 rounded-2xl border border-orange-200 bg-orange-50 p-5">
+      {order.status === 'aguardando_pagamento' &&
+        order.payment?.status === 'pendente' && (
+        <section
+          aria-labelledby="pagamento-pendente"
+          className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5"
+        >
           <div className="flex items-start gap-3">
-            <CreditCard className="mt-0.5 h-5 w-5 text-orange-600" />
+            {isCash ? (
+              <Banknote className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+            ) : (
+              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+            )}
 
             <div className="flex-1">
-              <h2 className="font-semibold text-orange-900">
-                Pagamento simulado pendente
+              <h2 id="pagamento-pendente" className="font-semibold text-amber-900">
+                Pagamento pendente
               </h2>
 
-              <p className="mt-1 text-sm text-orange-800">
-                Método escolhido:{' '}
-                <strong>
-                  {order.payment?.method === 'cartao'
-                    ? 'Cartão de Crédito'
-                    : 'Pix'}
-                </strong>
-                . Nenhum valor real será cobrado.
+              {isCash ? (
+                <p className="mt-1 text-[0.9375rem] text-amber-900">
+                  Você escolheu <strong>dinheiro</strong>. Pague{' '}
+                  {money(order.payment.value || order.total)} ao vendedor na
+                  retirada. O pedido segue assim que ele confirmar o recebimento.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-[0.9375rem] text-amber-900">
+                    Forma escolhida:{' '}
+                    <strong>{paymentMethodLabel(order.payment.method)}</strong>.
+                    O pagamento é simulado: nenhum valor real será cobrado.
+                  </p>
+
+                  <Button
+                    className="mt-4"
+                    onClick={confirmPayment}
+                    disabled={paying}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {paying
+                      ? 'Aprovando…'
+                      : 'Simular pagamento aprovado'}
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {order.payment?.status === 'rejeitado' && (
+        <section
+          aria-labelledby="pagamento-rejeitado"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5"
+        >
+          <div className="flex items-start gap-3">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+
+            <div className="flex-1 text-[0.9375rem] text-red-900">
+              <h2 id="pagamento-rejeitado" className="font-semibold">
+                Pagamento rejeitado
+              </h2>
+
+              <p className="mt-1">
+                {order.payment.rejected_by?.name || 'O vendedor'} rejeitou o
+                pagamento
+                {order.payment.rejected_at
+                  ? ` em ${formatDateTime(order.payment.rejected_at)}`
+                  : ''}
+                . O pedido foi cancelado e nada foi cobrado.
               </p>
 
-              <Button
-                className="mt-4"
-                onClick={confirmPayment}
-                disabled={paying}
-              >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                {paying
-                  ? 'Aprovando...'
-                  : 'Simular Pagamento Aprovado'}
-              </Button>
+              <p className="mt-2">
+                <span className="font-semibold">Motivo:</span>{' '}
+                {order.payment.rejection_reason || 'não informado.'}
+              </p>
             </div>
           </div>
         </section>
@@ -362,6 +417,34 @@ export default function OrderDetailModule13() {
                 </strong>
               </div>
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-gray-100 pt-4">
+            <h3 className="font-semibold text-[#0D1273]">Pagamento</h3>
+
+            <dl className="mt-3 space-y-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-gray-500">Forma</dt>
+                <dd className="font-medium text-brand">
+                  {paymentMethodLabel(order.payment?.method)}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-gray-500">Situação</dt>
+                <dd>
+                  <Badge className={payStatus.tone}>{payStatus.label}</Badge>
+                </dd>
+              </div>
+
+              {order.payment?.status === 'aprovado' &&
+                order.payment.approved_at && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-gray-500">Aprovado em</dt>
+                    <dd>{formatDateTime(order.payment.approved_at)}</dd>
+                  </div>
+                )}
+            </dl>
           </div>
 
           {order.status === 'entregue' && (

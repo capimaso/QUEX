@@ -304,7 +304,7 @@ export default function SupportWidget() {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-4 z-[70] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div role="dialog" aria-label="Ajuda e suporte QUÉX" style={{ '--quex-origin': 'bottom right' }} className="quex-popover fixed bottom-20 right-4 z-[70] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:bottom-[5.5rem]">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <div className="rounded-xl bg-[#0D1273] p-2 text-white">
@@ -316,9 +316,9 @@ export default function SupportWidget() {
                   Suporte QUÉX
                 </h2>
 
-                <p className="text-xs text-gray-400">
+                <p className="text-sm text-gray-500">
                   {user
-                    ? 'FAQ e atendimento'
+                    ? 'Perguntas frequentes e atendimento'
                     : 'Ajuda com acesso à conta'}
                 </p>
               </div>
@@ -327,10 +327,10 @@ export default function SupportWidget() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Fechar suporte"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+              aria-label="Fechar ajuda"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -362,7 +362,7 @@ export default function SupportWidget() {
             </div>
           )}
 
-          <div className="max-h-[65vh] overflow-y-auto p-4">
+          <div className="max-h-[65vh] overflow-y-auto overscroll-contain p-4">
             {!user ? (
               <div className="py-2">
                 <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
@@ -641,19 +641,21 @@ export default function SupportWidget() {
         onClick={() =>
           setOpen(value => !value)
         }
-        className="fixed bottom-5 right-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full bg-[#0D1273] text-white shadow-xl transition hover:-translate-y-0.5 hover:shadow-2xl"
+        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+        className="quex-help-launcher quex-press fixed bottom-4 right-4 z-[70] inline-flex h-12 items-center gap-2 rounded-full bg-[#0D1273] pl-4 pr-5 text-[0.9375rem] font-semibold text-white shadow-lg hover:bg-navy-700 sm:bottom-5 sm:right-5"
         aria-label={
           open
-            ? 'Fechar suporte'
-            : 'Abrir suporte'
+            ? 'Fechar ajuda'
+            : 'Abrir ajuda e suporte'
         }
         aria-expanded={open}
       >
         {open ? (
-          <X className="h-6 w-6" />
+          <X className="h-5 w-5" aria-hidden="true" />
         ) : (
-          <MessageCircleQuestion className="h-6 w-6" />
+          <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
         )}
+        {open ? 'Fechar' : 'Ajuda'}
       </button>
     </>
   )

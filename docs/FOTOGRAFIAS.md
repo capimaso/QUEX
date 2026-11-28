@@ -1,0 +1,26 @@
+# Inventário de fotografias e créditos
+
+Atualize este arquivo sempre que uma foto entrar, sair ou mudar de lugar. Regra: **nunca usar imagem gerada por IA, e nunca inventar autor, fonte, link ou licença.**
+
+## Fotos da interface
+
+| ID | Arquivo(s) | Onde aparece | Crédito exibido | Autor (EXIF) | Fonte | Link | Licença |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `hero-recife` | Original: `public/assets/images/hero/hero-default.jpg` (7000×4667, 18 MB, mantido intacto). Derivados: `hero-recife-{640,1024,1600,2400}.webp` e `hero-recife-{1024,1600}.jpg` | Hero da página inicial (`ParallaxHero`) e painel lateral das telas de acesso (`AuthLayout`, desktop) | "Foto: Gaby Barathieu / Ocean Image Bank" | Artist e Copyright: "Gabriel BARATHIEU" (Canon EOS 5DS R, 2018-09-19) | Ocean Image Bank (conforme crédito original do site) | **Não registrado no projeto** | **Não registrada no projeto** |
+
+Notas:
+- O crédito exibido é exatamente o que o site já usava. O EXIF confirma o autor (Gabriel Barathieu).
+- Os derivados foram gerados com Pillow e mantêm as tags EXIF de autor, copyright e descrição.
+- Pendência: registrar o link da página original no Ocean Image Bank e a licença em `src/lib/photos.js` (`sourceUrl`, `license`). Assim o crédito vira link automaticamente.
+
+## Ícone de carregamento
+
+| Arquivo | Uso |
+| --- | --- |
+| `public/assets/images/loading/loading-fish.svg` | Indicador de carregamento (`LoadingFish`, `.animate-spin`) |
+
+## Fotos de produto (vendedores)
+
+- São enviadas pelos vendedores e ficam no banco/armazenamento. Não fazem parte deste registro.
+- **Imagem padrão retirada da interface:** `https://images.unsplash.com/photo-1544551763-46a013bb70d5` (`fallbackImage` em `src/api/data.js`, `api/products.js`, `api/cart.js`). Ela mostra um mergulhador entre peixes, não tem relação com os produtos e não tinha crédito. A API continua devolvendo essa URL, que não foi alterada, mas o front-end (`ProductImage`) não a exibe mais e mostra "Vendedor ainda não enviou foto".
+- Observação para a moderação: alguns anúncios em produção usam URLs de fotos de terceiros, como lojas e sites de notícias. Os direitos dessas imagens não são verificáveis pelo projeto. O ideal é orientar os vendedores a enviar fotos próprias.

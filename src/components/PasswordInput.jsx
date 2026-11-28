@@ -12,26 +12,26 @@ export default function PasswordInput({
   return (
     <div className="relative">
       {withLockIcon && (
-        <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <Lock aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" />
       )}
 
       <Input
         {...props}
         type={visible ? 'text' : 'password'}
-        className={`${withLockIcon ? 'pl-10 ' : ''}pr-11 ${className}`}
+        className={`${withLockIcon ? 'pl-10 ' : ''}pr-12 ${className}`}
       />
 
       <button
         type="button"
         onClick={() => setVisible(value => !value)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-[#0D1273]"
+        className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 transition-colors duration-fast hover:bg-gray-100 hover:text-[#0D1273]"
         aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
         title={visible ? 'Ocultar senha' : 'Mostrar senha'}
       >
         {visible ? (
-          <EyeOff className="h-4 w-4" />
+          <EyeOff className="h-5 w-5" aria-hidden="true" />
         ) : (
-          <Eye className="h-4 w-4" />
+          <Eye className="h-5 w-5" aria-hidden="true" />
         )}
       </button>
     </div>

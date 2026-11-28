@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "quex-design",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:design"],
+      "port": 5180
+    },
+    {
+      "name": "quex-front",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:front"],
+      "port": 5173
+    }
+  ]
+}

@@ -4,9 +4,11 @@ import React, {
   useState,
 } from 'react'
 import {
+  Banknote,
   CreditCard,
   MapPin,
   PackageCheck,
+  Receipt,
   Store,
   Truck,
   WalletCards,
@@ -29,6 +31,17 @@ import {
   Button,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import {
+  cashUnavailableReason,
+  PAYMENT_METHODS,
+} from '@/lib/payment'
+
+const PAYMENT_ICONS = {
+  pix: WalletCards,
+  cartao: CreditCard,
+  boleto: Receipt,
+  dinheiro: Banknote,
+}
 
 const money = value =>
   Number(value || 0).toLocaleString('pt-BR', {
@@ -47,7 +60,8 @@ export default function CheckoutModule11() {
   const [quote, setQuote] = useState(null)
   const [shippingRows, setShippingRows] = useState([])
   const [deliveryMethods, setDeliveryMethods] = useState({})
-  const [paymentMethod, setPaymentMethod] = useState('pix')
+  // RF07: nenhuma forma vem marcada; a pessoa precisa escolher.
+  const [paymentMethod, setPaymentMethod] = useState('')
   const [loading, setLoading] = useState(true)
   const [finishing, setFinishing] = useState(false)
   const [addressProblem, setAddressProblem] = useState('')
@@ -174,6 +188,11 @@ export default function CheckoutModule11() {
   const grandTotal =
     Number(productsSubtotal || 0) + Number(shippingTotal || 0)
 
+  const cashReason = cashUnavailableReason({
+    sellerCount: groups.length,
+    deliveryTypes: groups.map(group => deliveryMethods[group.seller_id]),
+  })
+
   if (!user) {
     return <Navigate to="/login" replace />
   }
@@ -241,6 +260,14 @@ export default function CheckoutModule11() {
       }
     }
 
+    if (!paymentMethod) {
+      return toast.error('Escolha a forma de pagamento.')
+    }
+
+    if (paymentMethod === 'dinheiro' && cashReason) {
+      return toast.error(`${cashReason} Escolha outra forma de pagamento.`)
+    }
+
     setFinishing(true)
 
     try {
@@ -261,7 +288,11 @@ export default function CheckoutModule11() {
         )
       }
 
-      toast.success('Pedido criado! Agora falta confirmar o pagamento.')
+      toast.success(
+        paymentMethod === 'dinheiro'
+          ? 'Pedido criado! Pague ao vendedor na retirada.'
+          : 'Pedido criado! Agora falta confirmar o pagamento.'
+      )
       navigate(`/orders/${orderId}`, {
         replace: true,
       })
@@ -479,38 +510,62 @@ export default function CheckoutModule11() {
               </h2>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4">
-                <input
-                  type="radio"
-                  name="payment"
-                  value="pix"
-                  checked={paymentMethod === 'pix'}
-                  onChange={() => setPaymentMethod('pix')}
-                  className="accent-[#0D1273]"
-                />
-                <WalletCards className="h-4 w-4" />
-                <span className="text-sm font-medium">Pix</span>
-              </label>
+            <fieldset>
+              <legend className="mb-3 text-[0.9375rem] font-medium text-gray-700">
+                Como você quer pagar?
+              </legend>
 
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4">
-                <input
-                  type="radio"
-                  name="payment"
-                  value="cartao"
-                  checked={paymentMethod === 'cartao'}
-                  onChange={() => setPaymentMethod('cartao')}
-                  className="accent-[#0D1273]"
-                />
-                <CreditCard className="h-4 w-4" />
-                <span className="text-sm font-medium">
-                  Cartão de Crédito
-                </span>
-              </label>
-            </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {PAYMENT_METHODS.map(method => {
+                  const Icon = PAYMENT_ICONS[method.value] || CreditCard
+                  const disabled =
+                    method.value === 'dinheiro' && Boolean(cashReason)
+                  const selected = paymentMethod === method.value
 
-            <p className="mt-3 text-xs text-gray-400">
-              O Módulo 11 usa um pagamento simulado. Nenhum cartão real será cobrado.
+                  return (
+                    <label
+                      key={method.value}
+                      className={`flex min-h-14 items-start gap-3 rounded-xl border p-4 ${
+                        disabled
+                          ? 'cursor-not-allowed border-gray-200 opacity-60'
+                          : selected
+                            ? 'cursor-pointer border-brand bg-navy-50'
+                            : 'cursor-pointer border-gray-200'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={method.value}
+                        checked={selected}
+                        disabled={disabled}
+                        onChange={() => setPaymentMethod(method.value)}
+                        className="mt-1 h-4 w-4 accent-[#0D1273]"
+                      />
+                      <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+                      <span>
+                        <span className="block text-[0.9375rem] font-medium text-brand">
+                          {method.label}
+                        </span>
+                        <span className="mt-0.5 block text-sm text-gray-500">
+                          {disabled ? cashReason : method.hint}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            {paymentMethod === 'dinheiro' && cashReason && (
+              <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+                {cashReason} Escolha outra forma de pagamento.
+              </p>
+            )}
+
+            <p className="mt-3 text-sm text-gray-500">
+              O pagamento é simulado: nenhum valor real é cobrado. Ele começa
+              pendente, e o pedido só segue depois da confirmação.
             </p>
           </section>
         </div>

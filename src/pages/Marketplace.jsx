@@ -3,19 +3,16 @@ import React, {
   useMemo,
   useState,
 } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Bone,
   Fish,
   MapPinned,
   Search,
   SlidersHorizontal,
-  Waves,
   X,
 } from 'lucide-react'
-import ProductCard from '@/components/products/ProductCard'
-import LoadingFish from '@/components/LoadingFish'
+import ProductCard, { ProductCardSkeleton } from '@/components/products/ProductCard'
 import {
-  Badge,
   Button,
   InputWithIcon,
   Select,
@@ -23,104 +20,64 @@ import {
 import { listProducts } from '@/api/data'
 import { useAuth } from '@/lib/AuthContext'
 
+const SORT_LABEL = {
+  newest: 'Mais recentes',
+  price_asc: 'Menor preço',
+  price_desc: 'Maior preço',
+}
+
 export default function Marketplace() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
 
-  const [products, setProducts] =
-    useState([])
-  const [loading, setLoading] =
-    useState(true)
-  const [search, setSearch] =
-    useState('')
-  const [
-    speciesFilter,
-    setSpeciesFilter,
-  ] = useState('')
-  const [
-    boneFilter,
-    setBoneFilter,
-  ] = useState('')
-  const [
-    waterFilter,
-    setWaterFilter,
-  ] = useState('')
-  const [sortBy, setSortBy] =
-    useState('relevance')
-  const [
-    showFilters,
-    setShowFilters,
-  ] = useState(false)
-  const [nearMe, setNearMe] =
-    useState(false)
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [search, setSearch] = useState(() => searchParams.get('busca') || '')
+  const [speciesFilter, setSpeciesFilter] = useState('')
+  const [boneFilter, setBoneFilter] = useState('')
+  const [waterFilter, setWaterFilter] = useState('')
+  const [sortBy, setSortBy] = useState('relevance')
+  const [showFilters, setShowFilters] = useState(false)
+  const [nearMe, setNearMe] = useState(false)
 
-  const canUseNearMe =
-    Boolean(
-      user?.cidade &&
-      user?.uf
-    )
+  const canUseNearMe = Boolean(user?.cidade && user?.uf)
 
   useEffect(() => {
     let active = true
     setLoading(true)
+    setFailed(false)
 
-    const timer =
-      window.setTimeout(
-        () => {
-          listProducts({
-            search,
-            nearMe:
-              nearMe &&
-              canUseNearMe,
+    const timer = window.setTimeout(
+      () => {
+        listProducts({
+          search,
+          nearMe: nearMe && canUseNearMe,
+        })
+          .then(list => {
+            if (active) setProducts(list)
           })
-            .then(list => {
-              if (active) {
-                setProducts(list)
-              }
-            })
-            .catch(error => {
-              console.error(
-                '[QUÉX] Erro na busca de produtos:',
-                error
-              )
-            })
-            .finally(() => {
-              if (active) {
-                setLoading(false)
-              }
-            })
-        },
-        search.trim()
-          ? 250
-          : 0
-      )
+          .catch(error => {
+            console.error('[QUÉX] Erro na busca de produtos:', error)
+            if (active) setFailed(true)
+          })
+          .finally(() => {
+            if (active) setLoading(false)
+          })
+      },
+      search.trim() ? 250 : 0
+    )
 
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [
-    search,
-    nearMe,
-    canUseNearMe,
-  ])
+  }, [search, nearMe, canUseNearMe])
 
   const species = useMemo(
     () =>
-      [
-        ...new Set(
-          products
-            .map(
-              product =>
-                product.species
-            )
-            .filter(Boolean)
-        ),
-      ].sort((a, b) =>
-        a.localeCompare(
-          b,
-          'pt-BR'
-        )
-      ),
+      [...new Set(products.map(product => product.species).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [products]
   )
 
@@ -128,86 +85,20 @@ export default function Marketplace() {
     () =>
       [...products]
         .filter(product => {
-          if (
-            speciesFilter &&
-            product.species !==
-              speciesFilter
-          ) {
-            return false
-          }
-
-          if (
-            boneFilter &&
-            String(
-              product.has_bones
-            ) !== boneFilter
-          ) {
-            return false
-          }
-
-          if (
-            waterFilter &&
-            product.water_type !==
-              waterFilter
-          ) {
-            return false
-          }
-
+          if (speciesFilter && product.species !== speciesFilter) return false
+          if (boneFilter && String(product.has_bones) !== boneFilter) return false
+          if (waterFilter && product.water_type !== waterFilter) return false
           return true
         })
         .sort((a, b) => {
-          if (
-            sortBy ===
-            'price_asc'
-          ) {
-            return (
-              Number(
-                a.effective_price ??
-                  a.price
-              ) -
-              Number(
-                b.effective_price ??
-                  b.price
-              )
-            )
-          }
-
-          if (
-            sortBy ===
-            'price_desc'
-          ) {
-            return (
-              Number(
-                b.effective_price ??
-                  b.price
-              ) -
-              Number(
-                a.effective_price ??
-                  a.price
-              )
-            )
-          }
-
-          if (
-            sortBy ===
-            'newest'
-          ) {
-            return b.id - a.id
-          }
-
-          /*
-            relevance:
-            mantém exatamente a ordem calculada pelo backend.
-          */
+          const price = item => Number(item.effective_price ?? item.price)
+          if (sortBy === 'price_asc') return price(a) - price(b)
+          if (sortBy === 'price_desc') return price(b) - price(a)
+          if (sortBy === 'newest') return b.id - a.id
+          // relevance: mantém exatamente a ordem calculada pelo backend.
           return 0
         }),
-    [
-      products,
-      speciesFilter,
-      boneFilter,
-      waterFilter,
-      sortBy,
-    ]
+    [products, speciesFilter, boneFilter, waterFilter, sortBy]
   )
 
   const clear = () => {
@@ -219,284 +110,256 @@ export default function Marketplace() {
     setNearMe(false)
   }
 
-  const hasFilters = Boolean(
-    search ||
-      speciesFilter ||
-      boneFilter ||
-      waterFilter ||
-      nearMe ||
-      sortBy !== 'relevance'
-  )
+  const activeFilters = [
+    speciesFilter && { key: 'species', label: speciesFilter, clear: () => setSpeciesFilter('') },
+    boneFilter && {
+      key: 'bone',
+      label: boneFilter === 'true' ? 'Com espinha' : 'Sem espinha',
+      clear: () => setBoneFilter(''),
+    },
+    waterFilter && {
+      key: 'water',
+      label: waterFilter === 'doce' ? 'Água doce' : 'Água salgada',
+      clear: () => setWaterFilter(''),
+    },
+    sortBy !== 'relevance' && { key: 'sort', label: SORT_LABEL[sortBy], clear: () => setSortBy('relevance') },
+    nearMe && { key: 'near', label: 'Perto de mim', clear: () => setNearMe(false) },
+  ].filter(Boolean)
+
+  const panelCount = [boneFilter, waterFilter, sortBy !== 'relevance'].filter(Boolean).length
+  const hasFilters = Boolean(search || activeFilters.length)
 
   const toggleNearMe = () => {
-    if (!canUseNearMe) {
-      return
-    }
-
-    setNearMe(
-      value => !value
-    )
+    if (!canUseNearMe) return
+    setNearMe(value => !value)
     setSortBy('relevance')
   }
 
-  return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-heading font-bold text-[#0D1273] md:text-3xl">
-          Marketplace
-        </h1>
+  const chip = active =>
+    `quex-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[0.9375rem] font-medium ${
+      active
+        ? 'border-[#0D1273] bg-[#0D1273] text-white'
+        : 'border-gray-300 bg-white text-gray-700 hover:border-navy-300 hover:text-brand'
+    }`
 
+  const fieldLabel = 'mb-1.5 block text-sm font-medium text-gray-700'
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10 lg:px-8">
+      <div className="mb-6">
+        <h1 className="font-heading text-[1.75rem] font-bold text-brand md:text-[2.25rem]">
+          Produtos
+        </h1>
         <p className="mt-1 text-gray-500">
           Os resultados começam pelos anúncios mais relevantes para você.
         </p>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-2.5 sm:flex-row">
         <InputWithIcon
           icon={Search}
           type="search"
           wrapperClassName="flex-1"
-          placeholder="Buscar peixe, iguaria, espécie ou vendedor..."
+          aria-label="Buscar produtos"
+          name="busca"
+          autoComplete="off"
+          placeholder="Buscar peixe, iguaria, espécie ou vendedor…"
+          enterKeyHint="search"
           value={search}
-          onChange={event =>
-            setSearch(
-              event.target.value
-            )
+          onChange={event => setSearch(event.target.value)}
+          rightElement={
+            search ? (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                aria-label="Limpar busca"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null
           }
         />
 
-        <Button
-          variant={
-            nearMe
-              ? 'primary'
-              : 'outline'
-          }
-          onClick={toggleNearMe}
-          disabled={!canUseNearMe}
-          title={
-            canUseNearMe
-              ? 'Priorizar vendedores da sua cidade'
-              : 'Cadastre cidade e UF no seu perfil para usar este filtro'
-          }
-        >
-          <MapPinned className="mr-2 h-4 w-4" />
-          Perto de mim
-        </Button>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex">
+          <Button
+            variant={nearMe ? 'secondary' : 'outline'}
+            onClick={toggleNearMe}
+            disabled={!canUseNearMe}
+            aria-pressed={nearMe}
+            className="min-h-12 whitespace-nowrap px-3 max-[359px]:text-sm"
+          >
+            <MapPinned className="mr-2 h-[18px] w-[18px]" aria-hidden="true" />
+            Perto de mim
+          </Button>
 
-        <Button
-          variant="outline"
-          onClick={() =>
-            setShowFilters(
-              value => !value
-            )
-          }
-        >
-          <SlidersHorizontal className="mr-2 h-4 w-4" />
-          Filtros
-        </Button>
+          <Button
+            variant={showFilters ? 'secondary' : 'outline'}
+            onClick={() => setShowFilters(value => !value)}
+            aria-expanded={showFilters}
+            aria-controls="painel-filtros"
+            className="min-h-12 whitespace-nowrap px-3 max-[359px]:text-sm"
+          >
+            <SlidersHorizontal className="mr-2 h-[18px] w-[18px]" aria-hidden="true" />
+            Filtros
+            {panelCount > 0 && (
+              <span className={`ml-2 rounded-full px-1.5 text-xs font-bold leading-5 ${showFilters ? 'bg-white text-brand' : 'bg-[#0D1273] text-white'}`}>
+                {panelCount}
+              </span>
+            )}
+          </Button>
+        </div>
       </div>
 
-      {nearMe &&
-        canUseNearMe && (
-          <div className="mb-4 rounded-xl bg-[#5A5FBF]/10 px-4 py-3 text-sm text-[#0D1273]">
-            Priorizando anúncios de{' '}
-            <strong>
-              {user.cidade} -{' '}
-              {user.uf}
-            </strong>
-            .
-          </div>
-        )}
+      {!canUseNearMe && (
+        <p className="mt-2 text-sm text-gray-500">
+          Para usar “Perto de mim”, informe sua cidade e UF no{' '}
+          <Link to="/profile" className="font-medium text-brand underline">
+            seu perfil
+          </Link>
+          .
+        </p>
+      )}
+
+      {nearMe && canUseNearMe && (
+        <p className="mt-3 rounded-xl bg-navy-50 px-4 py-3 text-[0.9375rem] text-brand">
+          Mostrando primeiro os anúncios de{' '}
+          <strong>
+            {user.cidade} - {user.uf}
+          </strong>
+          .
+        </p>
+      )}
 
       {showFilters && (
-        <div className="mb-6 grid grid-cols-1 items-end gap-4 rounded-2xl border border-gray-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          id="painel-filtros"
+          className="quex-panel-in mt-4 grid grid-cols-1 gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-3 sm:p-5"
+        >
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
-              Espécie
-            </label>
-
-            <Select
-              value={
-                speciesFilter
-              }
-              onChange={event =>
-                setSpeciesFilter(
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Todas
-              </option>
-
-              {species.map(item => (
-                <option
-                  key={item}
-                  value={item}
-                >
-                  {item}
-                </option>
-              ))}
+            <label htmlFor="filtro-espinha" className={fieldLabel}>Espinha</label>
+            <Select id="filtro-espinha" value={boneFilter} onChange={event => setBoneFilter(event.target.value)}>
+              <option value="">Tanto faz</option>
+              <option value="true">Com espinha</option>
+              <option value="false">Sem espinha</option>
             </Select>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
-              Espinha
-            </label>
-
-            <Select
-              value={boneFilter}
-              onChange={event =>
-                setBoneFilter(
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Tanto faz
-              </option>
-              <option value="true">
-                Com espinha
-              </option>
-              <option value="false">
-                Sem espinha
-              </option>
+            <label htmlFor="filtro-agua" className={fieldLabel}>Tipo de água</label>
+            <Select id="filtro-agua" value={waterFilter} onChange={event => setWaterFilter(event.target.value)}>
+              <option value="">Todos</option>
+              <option value="doce">Água doce</option>
+              <option value="salgada">Água salgada</option>
             </Select>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
-              Tipo de água
-            </label>
-
+            <label htmlFor="filtro-ordem" className={fieldLabel}>Ordenar por</label>
             <Select
-              value={waterFilter}
-              onChange={event =>
-                setWaterFilter(
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Todos
-              </option>
-              <option value="doce">
-                Água doce
-              </option>
-              <option value="salgada">
-                Água salgada
-              </option>
-            </Select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
-              Ordenar por
-            </label>
-
-            <Select
+              id="filtro-ordem"
               value={sortBy}
-              onChange={event =>
-                setSortBy(
-                  event.target.value
-                )
-              }
+              onChange={event => setSortBy(event.target.value)}
               disabled={nearMe}
             >
-              <option value="relevance">
-                Mais relevantes
-              </option>
-              <option value="newest">
-                Mais recentes
-              </option>
-              <option value="price_asc">
-                Menor preço
-              </option>
-              <option value="price_desc">
-                Maior preço
-              </option>
+              <option value="relevance">Mais relevantes</option>
+              <option value="newest">Mais recentes</option>
+              <option value="price_asc">Menor preço</option>
+              <option value="price_desc">Maior preço</option>
             </Select>
-          </div>
-
-          {hasFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clear}
-              className="justify-self-start text-red-500"
-            >
-              <X className="mr-1 h-3 w-3" />
-              Limpar
-            </Button>
-          )}
-        </div>
-      )}
-
-      {hasFilters && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Badge className="bg-[#0D1273]/5 text-[#0D1273]">
-            <Bone className="mr-1 h-3 w-3" />
-            Filtros ativos
-          </Badge>
-
-          {waterFilter && (
-            <Badge className="bg-[#0D1273]/5 text-[#0D1273]">
-              <Waves className="mr-1 h-3 w-3" />
-              {waterFilter ===
-              'doce'
-                ? 'Água doce'
-                : 'Água salgada'}
-            </Badge>
-          )}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <LoadingFish
-            size="lg"
-            label="Buscando pescados..."
-          />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="py-20 text-center text-gray-400">
-          <Fish className="mx-auto mb-4 h-16 w-16 opacity-30" />
-          <p className="text-lg font-medium">
-            Nenhum produto encontrado
-          </p>
-          <p className="mt-1 text-sm">
-            Tente ajustar sua busca ou filtros.
-          </p>
-        </div>
-      ) : (
-        <>
-          <p className="mb-4 text-sm text-gray-400">
-            {filtered.length}{' '}
-            produto
-            {filtered.length !== 1
-              ? 's'
-              : ''}{' '}
-            encontrado
-            {filtered.length !== 1
-              ? 's'
-              : ''}
-          </p>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map(
-              product => (
-                <ProductCard
-                  key={product.id}
-                  product={
-                    product
-                  }
-                />
-              )
+            {nearMe && (
+              <p className="mt-1.5 text-sm text-gray-500">Desative “Perto de mim” para mudar a ordem.</p>
             )}
           </div>
-        </>
+        </div>
       )}
+
+      {species.length > 1 && (
+        <div className="-mx-4 mt-5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filtrar por espécie">
+          <div className="flex gap-2">
+            <button type="button" className={chip(!speciesFilter)} aria-pressed={!speciesFilter} onClick={() => setSpeciesFilter('')}>
+              Todas as espécies
+            </button>
+            {species.map(item => (
+              <button
+                key={item}
+                type="button"
+                className={chip(speciesFilter === item)}
+                aria-pressed={speciesFilter === item}
+                onClick={() => setSpeciesFilter(current => (current === item ? '' : item))}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-5 flex min-h-11 flex-wrap items-center gap-2">
+        <p className="mr-2 text-[0.9375rem] text-gray-600" aria-live="polite">
+          {loading
+            ? 'Buscando pescados…'
+            : `${filtered.length} ${filtered.length === 1 ? 'produto encontrado' : 'produtos encontrados'}`}
+        </p>
+
+        {activeFilters.map(item => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={item.clear}
+            className="quex-press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-navy-50 pl-3 pr-2 text-sm font-medium text-brand hover:bg-navy-100"
+            aria-label={`Remover filtro: ${item.label}`}
+          >
+            {item.label}
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        ))}
+
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clear}
+            className="inline-flex min-h-9 items-center rounded-md px-2 text-sm font-semibold text-red-700 hover:underline"
+          >
+            Limpar tudo
+          </button>
+        )}
+      </div>
+
+      <div className="mt-3">
+        {loading ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <ProductCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
+            <Fish className="mx-auto mb-3 h-10 w-10 text-navy-300" aria-hidden="true" />
+            <p className="text-lg font-semibold text-brand">
+              {failed ? 'Não conseguimos carregar os produtos' : 'Nenhum produto encontrado'}
+            </p>
+            <p className="mt-1 text-gray-500">
+              {failed
+                ? 'Confira sua internet e tente de novo.'
+                : hasFilters
+                  ? 'Tente outra palavra ou remova algum filtro.'
+                  : 'Ainda não há anúncios. Volte mais tarde.'}
+            </p>
+            {hasFilters && !failed && (
+              <Button variant="outline" onClick={clear} className="mt-5">
+                Limpar busca e filtros
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            {filtered.map(product => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

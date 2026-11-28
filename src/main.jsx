@@ -15,8 +15,24 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       </ErrorBoundary>
 
       <Toaster
-        position="top-right"
-        toastOptions={{ duration: 3200 }}
+        position="top-center"
+        containerStyle={{ top: 76 }}
+        toastOptions={{
+          duration: 3600,
+          style: {
+            background: 'rgb(var(--surface))',
+            color: 'rgb(var(--ink))',
+            border: '1px solid rgb(var(--line))',
+            borderRadius: '12px',
+            boxShadow: '0 12px 28px -8px rgb(13 18 115 / 0.18)',
+            padding: '12px 14px',
+            fontSize: '0.9375rem',
+            fontWeight: 500,
+            maxWidth: '420px',
+          },
+          success: { iconTheme: { primary: '#15803d', secondary: '#fff' } },
+          error: { duration: 5000, iconTheme: { primary: '#b91c1c', secondary: '#fff' } },
+        }}
       />
     </BrowserRouter>
   </React.StrictMode>

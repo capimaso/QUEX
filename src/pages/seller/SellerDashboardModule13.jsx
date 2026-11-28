@@ -37,6 +37,7 @@ import { listChats } from '@/api/module12'
 import LoadingFish from '@/components/LoadingFish'
 import OrderStatusBadge from '@/components/OrderStatusBadge'
 import OrderReviewAction from '@/components/OrderReviewAction'
+import SellerPaymentPanel from '@/components/SellerPaymentPanel'
 import {
   Button,
   Input,
@@ -299,6 +300,11 @@ function OrderModal({
                 </p>
               </div>
             </section>
+
+            <SellerPaymentPanel
+              order={order}
+              onUpdated={onUpdated}
+            />
 
             {sellerStatus === 'em_preparo' &&
               delivery?.type === 'entrega' && (

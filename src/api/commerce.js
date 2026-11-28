@@ -67,6 +67,31 @@ export async function confirmMockPayment({
   })
 }
 
+// RF01.1.8: o vendedor rejeita um pagamento pendente (motivo opcional).
+export async function rejectPayment({ orderId, reason = '' }) {
+  const data = await apiRequest('/api/payment/reject', {
+    method: 'POST',
+    body: JSON.stringify({
+      pedido_id: Number(orderId),
+      motivo: String(reason || '').trim(),
+    }),
+  })
+
+  return data.order
+}
+
+// RF07: o vendedor confirma que recebeu o pagamento em dinheiro.
+export async function confirmCashPayment({ orderId }) {
+  const data = await apiRequest('/api/payment/confirm-cash', {
+    method: 'POST',
+    body: JSON.stringify({
+      pedido_id: Number(orderId),
+    }),
+  })
+
+  return data.order
+}
+
 export async function getOrder(id) {
   const data = await apiRequest(
     `/api/orders?id=${encodeURIComponent(id)}`

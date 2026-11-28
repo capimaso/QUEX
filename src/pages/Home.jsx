@@ -2,64 +2,53 @@ import React, {
   useEffect,
   useState,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Fish,
-  ShoppingBag,
-  Truck,
+  Search,
 } from 'lucide-react'
-import ProductCard from '@/components/products/ProductCard'
-import LoadingFish from '@/components/LoadingFish'
+import ProductCard, { ProductCardSkeleton } from '@/components/products/ProductCard'
 import ParallaxHero from '@/components/ParallaxHero'
 import { listProducts } from '@/api/data'
+import { useAuth } from '@/lib/AuthContext'
 
-const BENEFITS = [
+const STEPS = [
   {
-    icon: Fish,
-    title: 'Pescado do Dia',
-    desc:
-      'Peixes e iguarias anunciados por vendedores locais, com informações claras sobre o produto.',
+    title: 'Escolha o pescado',
+    desc: 'Veja a foto, o preço por kg, unidade ou dúzia e quem está vendendo.',
   },
   {
-    icon: ShoppingBag,
-    title: 'Preço Direto',
-    desc:
-      'Veja o valor do anúncio e compre diretamente de quem vende o pescado.',
+    title: 'Coloque no carrinho',
+    desc: 'Escolha a quantidade e confira o valor total antes de pagar.',
   },
   {
-    icon: Truck,
-    title: 'Entrega em Casa',
-    desc:
-      'Informe seu endereço no checkout e acompanhe o andamento do pedido.',
+    title: 'Pague e receba',
+    desc: 'Pague com Pix ou cartão. Receba em casa ou retire com o vendedor.',
   },
 ]
 
 export default function Home() {
-  const [featured, setFeatured] =
-    useState([])
-  const [loading, setLoading] =
-    useState(true)
+  const navigate = useNavigate()
+  const { capabilities } = useAuth()
+  const [featured, setFeatured] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     let active = true
 
     listProducts()
       .then(products => {
-        if (active) {
-          setFeatured(products)
-        }
+        if (active) setFeatured(products)
       })
       .catch(error => {
-        console.error(
-          '[QUÉX] Não foi possível carregar os destaques:',
-          error
-        )
+        console.error('[QUÉX] Não foi possível carregar os destaques:', error)
+        if (active) setFailed(true)
       })
       .finally(() => {
-        if (active) {
-          setLoading(false)
-        }
+        if (active) setLoading(false)
       })
 
     return () => {
@@ -67,129 +56,170 @@ export default function Home() {
     }
   }, [])
 
-  return (
-    <div className="min-h-screen">
-      <ParallaxHero>
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-32 lg:px-8">
-          <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm backdrop-blur-sm">
-              <Fish className="h-4 w-4" />
-              <span>
-                Pescado fresco, direto do mar para sua mesa
-              </span>
-            </div>
+  const submitSearch = event => {
+    event.preventDefault()
+    const term = query.trim()
+    navigate(term ? `/marketplace?busca=${encodeURIComponent(term)}` : '/marketplace')
+  }
 
-            <h1 className="text-4xl font-heading font-bold leading-tight md:text-6xl">
+  return (
+    <div>
+      <ParallaxHero>
+        <div className="mx-auto max-w-7xl px-4 pb-14 pt-9 sm:px-6 md:pb-20 md:pt-16 lg:px-8">
+          <div className="max-w-2xl">
+            <h1 className="font-heading text-[2rem] font-bold leading-[1.08] tracking-[-0.01em] sm:text-5xl md:text-[3.5rem]">
               Compre pescado fresco
-              <span className="gradient-text block">
-                direto do pescador
-              </span>
+              <span className="block text-quex-orange">direto do pescador</span>
             </h1>
 
-            <p className="max-w-lg text-lg text-blue-100">
+            <p className="mt-3 max-w-lg text-base leading-relaxed text-white/90 sm:mt-4 md:text-lg">
               O QUÉX conecta você a pescadores artesanais locais.
-              Encontre peixes e iguarias frescas com preços transparentes
-              e sem intermediários desnecessários.
+              <span className="hidden sm:inline">
+                {' '}Encontre peixes e iguarias frescas com preços transparentes e
+                sem intermediários desnecessários.
+              </span>
             </p>
+
+            <form onSubmit={submitSearch} role="search" className="mt-6 max-w-xl sm:mt-7">
+              <label htmlFor="home-busca" className="mb-2 block text-[0.9375rem] font-medium text-white">
+                O que você procura?
+              </label>
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500"
+                  />
+                  <input
+                    id="home-busca"
+                    type="search"
+                    value={query}
+                    onChange={event => setQuery(event.target.value)}
+                    name="busca"
+                    autoComplete="off"
+                    placeholder="Ex.: tilápia, camarão…"
+                    enterKeyHint="search"
+                    className="h-12 w-full rounded-[10px] border-0 bg-surface pl-11 pr-4 text-base text-ink shadow-md outline-none placeholder:text-ink-subtle focus:ring-4 focus:ring-quex-orange/60"
+                  />
+                </div>
+                <button type="submit" className="btn-accent inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-base sm:px-6">
+                  Buscar
+                </button>
+              </div>
+            </form>
 
             <Link
               to="/marketplace"
-              className="inline-flex"
+              className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md text-[0.9375rem] font-semibold text-white underline-offset-4 hover:underline sm:mt-5"
             >
-              <button className="gradient-btn flex items-center gap-2 rounded-xl px-6 py-3 text-sm transition-all duration-200 ease-in-out">
-                Ver Marketplace
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              Ver todos os produtos
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
-        <div className="absolute bottom-3 right-4 z-20 text-right">
-          <p className="text-[10px] text-white/55 sm:text-xs">
-            Foto: Gaby Barathieu / Ocean Image Bank
-          </p>
-        </div>
       </ParallaxHero>
 
-      <section className="bg-white py-16">
+      <section aria-labelledby="destaques" className="py-12 md:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            {BENEFITS.map(item => {
-              const Icon = item.icon
-
-              return (
-                <div
-                  key={item.title}
-                  className="group rounded-2xl p-6 text-center transition-all duration-300 ease-in-out hover:bg-[#5A5FBF]/5"
-                >
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0D1273] transition-transform duration-300 ease-in-out group-hover:scale-105">
-                    <Icon className="h-7 w-7 text-white" />
-                  </div>
-
-                  <h3 className="mb-2 text-lg font-heading font-semibold text-[#0D1273]">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-sm text-gray-500">
-                    {item.desc}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-gray-50 py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex items-end justify-between">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <div>
-              <h2 className="text-2xl font-heading font-bold text-[#0D1273] md:text-3xl">
-                Pescado Fresco Hoje
+              <h2 id="destaques" className="font-heading text-2xl font-bold text-brand md:text-[2rem]">
+                Pescado fresco hoje
               </h2>
-
               <p className="mt-1 text-gray-500">
-                Confira os anúncios mais recentes
+                Confira os anúncios dos vendedores.
               </p>
             </div>
 
             <Link
               to="/marketplace"
-              className="hidden items-center gap-1 text-sm font-medium text-[#0D1273] transition-colors duration-200 hover:underline md:flex"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-[0.9375rem] font-semibold text-brand hover:underline"
             >
               Ver todos
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
           {loading ? (
-            <div className="flex justify-center py-12">
-              <LoadingFish
-                size="lg"
-                label="Carregando pescados..."
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3" aria-busy="true" aria-label="Carregando pescados">
+              {Array.from({ length: 3 }, (_, index) => (
+                <ProductCardSkeleton key={index} />
+              ))}
             </div>
           ) : featured.length === 0 ? (
-            <div className="py-16 text-center text-gray-400">
-              <Fish className="mx-auto mb-3 h-12 w-12 opacity-40" />
-              <p className="text-lg">
-                Nenhum produto cadastrado ainda
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
+              <Fish className="mx-auto mb-3 h-10 w-10 text-navy-300" aria-hidden="true" />
+              <p className="text-lg font-semibold text-brand">
+                {failed ? 'Não conseguimos carregar os produtos agora' : 'Nenhum produto anunciado ainda'}
               </p>
-              <p className="mt-1 text-sm">
-                Cadastre um produto pela área de vendedor.
+              <p className="mt-1 text-gray-500">
+                {failed
+                  ? 'Confira sua internet e recarregue a página.'
+                  : capabilities?.canSell
+                    ? 'Que tal anunciar o primeiro? Use o Painel do vendedor.'
+                    : 'Volte mais tarde para ver as novidades.'}
               </p>
+              {capabilities?.canSell && !failed && (
+                <Link
+                  to="/seller/dashboard"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-[10px] bg-[#0D1273] px-4 font-semibold text-white hover:bg-navy-700"
+                >
+                  Abrir Painel do vendedor
+                </Link>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {featured
-                .slice(0, 6)
-                .map(product => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {(() => {
+                const shown = featured.slice(0, 6)
+                const n = shown.length
+                // Quantos cabem em linhas completas em cada grade.
+                const fitSm = n >= 2 ? n - (n % 2) : n
+                const fitLg = n >= 3 ? n - (n % 3) : n
+                return shown.map((product, index) => (
                   <ProductCard
                     key={product.id}
                     product={product}
+                    className={`${index >= fitSm ? 'sm:max-lg:hidden' : ''} ${index >= fitLg ? 'lg:hidden' : ''}`}
                   />
-                ))}
+                ))
+              })()}
             </div>
           )}
+        </div>
+      </section>
+
+      <section aria-labelledby="como-comprar" className="border-t border-gray-200 bg-white py-12 md:py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 id="como-comprar" className="font-heading text-2xl font-bold text-brand md:text-[1.75rem]">
+            Como comprar no QUÉX
+          </h2>
+
+          <ol className="mt-6 grid gap-6 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-gray-200">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="flex gap-4 lg:px-8 lg:first:pl-0 lg:last:pr-0">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-base font-bold tabular-nums text-brand"
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold text-brand">
+                    <span className="sr-only">Passo {index + 1}: </span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 text-gray-600">{step.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p className="mt-8 text-gray-600">
+            Ficou com alguma dúvida? Toque no botão{' '}
+            <strong className="font-semibold text-brand">Ajuda</strong>, no canto da
+            tela, e fale com a equipe QUÉX.
+          </p>
         </div>
       </section>
     </div>

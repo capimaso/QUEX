@@ -2,70 +2,286 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================
+   QUÉX — tokens do design system (ver DESIGN.md)
+   Valores em RGB para permitir opacidade no Tailwind:
+   bg-surface, text-ink-muted, border-line etc.
+   ========================================================= */
+
 :root {
+  --canvas: 244 245 248;
+  --surface: 255 255 255;
+  --surface-muted: 247 247 250;
+  --ink: 13 18 115;
+  --ink-muted: 88 93 114;
+  --ink-subtle: 107 112 133;
+  --line: 226 228 236;
+  --line-strong: 140 145 164;
+  --brand: 13 18 115;
+  --accent: 191 60 12;
+  --accent-hover: 156 49 10;
+  --success: 21 128 61;
+  --success-soft: 220 252 231;
+  --danger: 185 28 28;
+  --danger-soft: 254 242 242;
+  --warning: 180 83 9;
+  --warning-soft: 255 247 237;
+  --focus: 90 95 191;
+  --navy-50: 241 242 250;
+  --navy-100: 226 228 244;
+  --navy-200: 197 200 233;
+  --navy-600: 58 63 160;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 140ms;
+  --dur-fast: 180ms;
+  --dur-base: 220ms;
+  --dur-panel: 280ms;
+
+  /* Legado (mantido para componentes antigos) */
   --background: 0 0% 95%;
   --foreground: 237 80% 25%;
   --card: 0 0% 100%;
   --border: 237 20% 88%;
   --primary: 237 80% 25%;
   --muted: 237 20% 47%;
+
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --canvas: 15 23 42;
+  --surface: 23 32 51;
+  --surface-muted: 30 41 59;
+  --ink: 232 236 248;
+  --ink-muted: 168 179 199;
+  --ink-subtle: 148 163 184;
+  --line: 51 65 85;
+  --line-strong: 100 116 139;
+  --brand: 199 210 254;
+  --accent: 191 60 12;
+  --accent-hover: 220 72 18;
+  --success: 134 239 172;
+  --success-soft: 20 83 45;
+  --danger: 252 165 165;
+  --danger-soft: 69 26 26;
+  --warning: 253 186 116;
+  --warning-soft: 67 38 12;
+  --focus: 165 180 252;
+  --navy-50: 33 41 77;
+  --navy-100: 44 54 100;
+  --navy-200: 67 79 140;
+  --navy-600: 165 180 252;
+  color-scheme: dark;
+}
+
+html[data-contrast='high'][data-theme='light'] {
+  --canvas: 255 255 255;
+  --surface: 255 255 255;
+  --surface-muted: 255 255 255;
+  --ink: 0 0 0;
+  --ink-muted: 17 17 17;
+  --ink-subtle: 17 17 17;
+  --line: 17 17 17;
+  --line-strong: 0 0 0;
+  --brand: 0 0 0;
+}
+
+html[data-contrast='high'][data-theme='dark'] {
+  --canvas: 0 0 0;
+  --surface: 0 0 0;
+  --surface-muted: 0 0 0;
+  --ink: 255 255 255;
+  --ink-muted: 255 255 255;
+  --ink-subtle: 255 255 255;
+  --line: 255 255 255;
+  --line-strong: 255 255 255;
+  --brand: 255 255 255;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
 
 body {
   margin: 0;
-  background: #f2f2f2;
-  color: #0D1273;
-  font-family: 'Inter', sans-serif;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color .2s ease, color .2s ease;
 }
 
 button, input, textarea, select { font: inherit; }
 
-.gradient-btn {
-  background: linear-gradient(135deg, #F29E38, #F2541B);
+/* Toque rápido, sem atraso de duplo toque */
+a, button, input, select, textarea, label, summary, [role='button'] { touch-action: manipulation; }
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+::selection {
+  background: rgb(242 158 56 / 0.35);
+  color: inherit;
+}
+
+input, textarea { caret-color: rgb(var(--brand)); }
+
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Foco visível e consistente para quem navega pelo teclado */
+:where(a, button, [role='button'], [role='menuitem'], [tabindex]:not([tabindex='-1']), summary):focus-visible {
+  outline: 3px solid rgb(var(--focus));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Link "Pular para o conteúdo" */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  border-radius: 0.625rem;
+  background: rgb(var(--brand));
+  color: rgb(var(--surface));
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* =========================================================
+   Ações
+   Os nomes .gradient-* são mantidos por compatibilidade com
+   as telas existentes, mas o visual agora é coral sólido
+   (contraste AA com texto branco: 5,4:1).
+   ========================================================= */
+
+.gradient-btn,
+.btn-accent {
+  background-color: rgb(var(--accent));
   color: #fff;
   font-weight: 600;
-  transition: all .25s ease;
+  transition:
+    background-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    transform var(--dur-press) var(--ease-out);
 }
 
-.gradient-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #F2541B, #F29E38);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(242,84,27,.25);
+.gradient-btn:hover:not(:disabled),
+.btn-accent:hover:not(:disabled) {
+  background-color: rgb(var(--accent-hover));
 }
 
-.gradient-btn:disabled { opacity: .55; cursor: not-allowed; }
-.gradient-bg { background: linear-gradient(135deg, #F29E38, #F2541B); }
+.gradient-btn:active:not(:disabled),
+.btn-accent:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.gradient-btn:disabled,
+.btn-accent:disabled { opacity: .5; cursor: not-allowed; }
+
+.gradient-bg { background-color: rgb(var(--accent)); color: #fff; }
 
 .gradient-text {
-  background: linear-gradient(135deg, #F29E38, #F2541B);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: rgb(var(--accent));
 }
+
+/* Feedback de toque para qualquer elemento pressionável */
+.quex-press {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.quex-press:active:not(:disabled) { transform: scale(0.97); }
+
+/* =========================================================
+   Campos
+   Borda com 3:1 sobre branco (WCAG 1.4.11) para que a pessoa
+   enxergue onde digitar.
+   ========================================================= */
 
 .input-base {
   width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  border-radius: .75rem;
-  min-height: 44px;
-  padding: .7rem .9rem;
-  color: #0D1273;
+  border: 1px solid rgb(var(--line-strong));
+  background: rgb(var(--surface));
+  border-radius: 0.625rem;
+  min-height: 48px;
+  padding: .75rem .9rem;
+  color: rgb(var(--ink));
+  font-size: 1rem;
   outline: none;
-  transition: border-color .2s, box-shadow .2s, background-color .2s, color .2s;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color .2s, color .2s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .input-base:hover:not(:disabled):not(:focus) { border-color: rgb(var(--ink-muted)); }
 }
 
 .input-base:focus {
-  border-color: #0D1273;
-  box-shadow: 0 0 0 3px rgba(90,95,191,.12);
+  border-color: rgb(var(--brand));
+  box-shadow: 0 0 0 3px rgb(var(--focus) / 0.28);
 }
 
-.input-base::placeholder { color: #9ca3af; }
-.surface { background: #fff; border: 1px solid #eef0f4; border-radius: 1rem; }
+.input-base[aria-invalid='true'] {
+  border-color: rgb(var(--danger));
+}
+
+.input-base:disabled {
+  background: rgb(var(--surface-muted));
+  color: rgb(var(--ink-subtle));
+  cursor: not-allowed;
+}
+
+.input-base::placeholder { color: rgb(var(--ink-subtle)); opacity: 1; }
+
+select.input-base {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23585D72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .85rem center;
+}
+
+.surface {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
+  border-radius: 1rem;
+}
+
+/* Crédito fotográfico: sempre legível sobre a foto */
+.photo-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border-radius: .375rem;
+  background: rgb(3 7 18 / 0.58);
+  color: rgb(255 255 255 / 0.94);
+  padding: .25rem .5rem;
+  font-size: .75rem;
+  line-height: 1.3;
+  letter-spacing: .01em;
+}
+.photo-credit a { color: inherit; text-decoration: underline; }
 
 /* Preferências locais - Módulo 7 */
 
@@ -121,18 +337,18 @@ html[data-theme='dark'] [class*='border-gray-200'] {
 
 /* Inputs */
 html[data-theme='dark'] .input-base {
-  border-color: #3b4a63;
+  border-color: #64748b;
   background: #111827;
   color: #eef2f7;
 }
 
 html[data-theme='dark'] .input-base:focus {
   border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.16);
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
 }
 
 html[data-theme='dark'] .input-base::placeholder {
-  color: #7f8da3;
+  color: #94a3b8;
 }
 
 html[data-theme='dark'] .input-base:disabled {
@@ -338,5 +554,6 @@ html[data-theme='dark']
   *, *::before, *::after {
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
