@@ -1383,6 +1383,22 @@ async function sellerPaymentDecision(req, res, action) {
   }
 
   if (action === 'reject') {
+    // Rejeitar cancela o pedido inteiro: só vale quando a loja é a única
+    // do pedido, para um vendedor não cancelar as vendas de outro.
+    const orderSellers = await supabaseRequest(
+      `/entrega?select=vendedor_id&pedido_id=eq.${encodeURIComponent(orderId)}`
+    )
+    const sellerCount = new Set(
+      (orderSellers || []).map(row => Number(row.vendedor_id))
+    ).size
+
+    if (sellerCount !== 1) {
+      return forbidden(
+        res,
+        'Pedidos com mais de um vendedor não podem ter o pagamento rejeitado por um vendedor.'
+      )
+    }
+
     const reason = clean(body.motivo ?? body.reason)
 
     if (reason.length > 500) {

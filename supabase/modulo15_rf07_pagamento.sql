@@ -867,6 +867,16 @@ begin
     raise exception 'Este pedido não pertence à sua loja.' using errcode = '42501';
   end if;
 
+  -- Rejeitar cancela o pedido inteiro. Com mais de um vendedor, um deles
+  -- cancelaria as vendas dos outros, então só vale para vendedor único.
+  if (
+    select count(distinct e.vendedor_id)
+      from public.entrega e
+     where e.pedido_id = p_pedido_id
+  ) <> 1 then
+    raise exception 'Pedidos com mais de um vendedor não podem ter o pagamento rejeitado por um vendedor.' using errcode = '42501';
+  end if;
+
   select *
     into v_payment
     from public.pagamento

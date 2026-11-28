@@ -41,6 +41,7 @@ Use um projeto de desenvolvimento ligado a um banco Supabase **de teste**. Não 
 | 9 | Como outro vendedor, que não participa do pedido, envie `POST /api/payment/reject`. | Erro 403: "Este pedido não pertence à sua loja." |
 | 10 | Como comprador, envie `POST /api/payment/reject`. | Erro 403: "Somente vendedores podem usar este recurso." |
 | 11 | Depois de rejeitado, tente `POST /api/payment/mock-confirm`. | Erro 400: o pagamento rejeitado não pode mais ser aprovado. |
+| 12 | Num pedido com produtos de **dois** vendedores, abra o pedido como um deles. | Não aparece "Rejeitar pagamento". Via `POST /api/payment/reject`, erro 403: "Pedidos com mais de um vendedor não podem ter o pagamento rejeitado por um vendedor." Nada é cancelado. |
 
 ## Registro do teste
 

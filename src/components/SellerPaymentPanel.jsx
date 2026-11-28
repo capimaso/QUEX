@@ -32,6 +32,8 @@ export default function SellerPaymentPanel({ order, onUpdated }) {
     payment.status === 'pendente' &&
     order.status === 'aguardando_pagamento'
   const isCash = payment.method === 'dinheiro'
+  // Rejeitar cancela o pedido inteiro, então só vale com uma loja no pedido.
+  const canReject = (order.sellers || []).length <= 1
   const Icon = isCash ? Banknote : CreditCard
 
   const run = async (action, successMessage) => {
@@ -114,7 +116,9 @@ export default function SellerPaymentPanel({ order, onUpdated }) {
           <p className="mt-2 text-sm text-gray-500">
             {isCash
               ? 'Confirme quando receber o dinheiro na retirada. O pedido só pode ser preparado depois disso.'
-              : 'Aguardando a confirmação do pagamento. Se houver algum problema, você pode rejeitá-lo.'}
+              : canReject
+                ? 'Aguardando a confirmação do pagamento. Se houver algum problema, você pode rejeitá-lo.'
+                : 'Aguardando a confirmação do pagamento. Este pedido tem produtos de outras lojas, por isso o pagamento não pode ser rejeitado por aqui.'}
           </p>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -125,20 +129,22 @@ export default function SellerPaymentPanel({ order, onUpdated }) {
               </Button>
             )}
 
-            <Button
-              variant="outline"
-              onClick={() => setRejecting(true)}
-              disabled={saving}
-              className="text-red-700"
-            >
-              <XCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-              Rejeitar pagamento
-            </Button>
+            {canReject && (
+              <Button
+                variant="outline"
+                onClick={() => setRejecting(true)}
+                disabled={saving}
+                className="text-red-700"
+              >
+                <XCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                Rejeitar pagamento
+              </Button>
+            )}
           </div>
         </>
       )}
 
-      {pending && rejecting && (
+      {pending && rejecting && canReject && (
         <form onSubmit={submitRejection} className="mt-4">
           <label
             htmlFor={reasonId}
