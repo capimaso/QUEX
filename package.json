@@ -10,7 +10,8 @@
     "dev:vercel": "vercel dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "dev:design": "vite --config scripts/design-preview/vite.config.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

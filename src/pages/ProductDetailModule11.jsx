@@ -6,6 +6,7 @@ import {
   getProduct,
 } from '@/api/data'
 import ProductDetail from '@/pages/ProductDetail'
+import { formatBRL } from '@/lib/format'
 
 export default function ProductDetailModule11() {
   const { id } = useParams()
@@ -29,23 +30,16 @@ export default function ProductDetailModule11() {
     }
   }, [id])
 
-  return (
-    <>
-      {seller && (
-        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 rounded-xl border border-gray-100 bg-white px-4 py-2 text-sm text-gray-600">
-            <Truck className="h-4 w-4 text-[#0D1273]" />
-            {seller.delivery_available &&
-            seller.value_per_km != null
-              ? `Entrega: R$ ${Number(seller.value_per_km)
-                  .toFixed(2)
-                  .replace('.', ',')}/km`
-              : 'Este vendedor trabalha com retirada em mãos'}
-          </div>
-        </div>
-      )}
+  // A informação de entrega agora fica dentro do bloco de compra,
+  // ao lado do preço, onde a pessoa decide.
+  const delivery = seller ? (
+    <p className="flex items-start gap-2.5 text-[0.9375rem] text-gray-700">
+      <Truck className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+      {seller.delivery_available && seller.value_per_km != null
+        ? `Entrega: ${formatBRL(seller.value_per_km)} por km`
+        : 'Este vendedor trabalha com retirada em mãos'}
+    </p>
+  ) : null
 
-      <ProductDetail />
-    </>
-  )
+  return <ProductDetail aside={delivery} />
 }

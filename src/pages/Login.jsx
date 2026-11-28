@@ -56,14 +56,14 @@ export default function Login() {
       }
     >
       {!configured && (
-        <div className="mb-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-700">
+        <div role="status" className="mb-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-[0.9375rem] text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           Configure as variáveis do Supabase e verifique o deploy.
         </div>
       )}
 
       {error && (
-        <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+        <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[0.9375rem] text-red-800">
           {error}
           {unconfirmed && (
             <>
@@ -85,14 +85,16 @@ export default function Login() {
 
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <Label>E-mail</Label>
+          <Label htmlFor="login-email">E-mail</Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Mail aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" />
             <Input
+              id="login-email"
               className="pl-10"
               type="email"
               required
               autoComplete="email"
+              spellCheck={false}
               value={email}
               onChange={event => setEmail(event.target.value)}
               placeholder="voce@exemplo.com"
@@ -102,16 +104,17 @@ export default function Login() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label>Senha</Label>
+            <Label htmlFor="login-senha">Senha</Label>
             <Link
               to="/forgot-password"
-              className="text-xs text-[#0D1273] hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-[#0D1273] underline-offset-2 hover:underline"
             >
               Esqueci minha senha
             </Link>
           </div>
 
           <PasswordInput
+            id="login-senha"
             withLockIcon
             required
             autoComplete="current-password"
@@ -125,7 +128,7 @@ export default function Login() {
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Entrando...
+              Entrando…
             </>
           ) : (
             'Entrar'

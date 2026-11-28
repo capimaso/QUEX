@@ -21,7 +21,7 @@ export default function GoogleButton({ label = 'Continuar com Google', onError }
     try { await loginWithGoogle() } catch (e) { setLoading(false); onError?.(e.message) }
   }
   return (
-    <button type="button" onClick={click} disabled={loading} className="w-full h-12 inline-flex items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors duration-200 disabled:opacity-60">
+    <button type="button" onClick={click} disabled={loading} className="quex-press inline-flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border border-gray-300 bg-white text-[0.9375rem] font-semibold text-gray-700 hover:border-gray-400 hover:bg-gray-50 disabled:opacity-60">
       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleLogo />}
       {label}
     </button>
@@ -29,5 +29,5 @@ export default function GoogleButton({ label = 'Continuar com Google', onError }
 }
 
 export function OrDivider() {
-  return <div className="flex items-center gap-3 my-5 text-xs text-gray-400"><span className="flex-1 h-px bg-gray-200" />ou<span className="flex-1 h-px bg-gray-200" /></div>
+  return <div className="my-5 flex items-center gap-3 text-sm text-gray-500"><span className="flex-1 h-px bg-gray-200" />ou<span className="flex-1 h-px bg-gray-200" /></div>
 }

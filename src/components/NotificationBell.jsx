@@ -111,27 +111,27 @@ export default function NotificationBell() {
           setOpen(next)
           if (next) load(false)
         }}
-        className="relative rounded-lg p-2 transition hover:bg-[#5A5FBF]/10"
-        aria-label="Abrir notificações"
+        className="quex-press relative flex h-11 w-11 items-center justify-center rounded-[10px] hover:bg-navy-50"
+        aria-label={unread > 0 ? `Notificações: ${unread} não lida${unread === 1 ? '' : 's'}` : 'Notificações'}
         aria-expanded={open}
       >
         <Bell className="h-5 w-5 text-[#0D1273]" />
 
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
+          <span aria-hidden="true" className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold leading-none text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-[80] mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl">
+        <div className="quex-popover fixed inset-x-3 top-[4.5rem] z-[80] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[380px]">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <div>
               <p className="font-semibold text-[#0D1273]">
                 Notificações
               </p>
-              <p className="text-xs text-gray-400">
+              <p className="text-sm text-gray-500">
                 {unread} não lida{unread === 1 ? '' : 's'}
               </p>
             </div>
@@ -140,7 +140,7 @@ export default function NotificationBell() {
               type="button"
               onClick={readAll}
               disabled={!unread}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#0D1273] disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-[#0D1273] hover:bg-navy-50 disabled:opacity-40"
             >
               <CheckCheck className="h-4 w-4" />
               Marcar todas como lidas
@@ -176,10 +176,10 @@ export default function NotificationBell() {
                       <p className="text-sm font-semibold text-[#0D1273]">
                         {item.title}
                       </p>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500">
+                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-gray-500">
                         {item.message}
                       </p>
-                      <p className="mt-1 text-[10px] text-gray-400">
+                      <p className="mt-1 text-xs text-gray-400">
                         {relativeTime(item.created_at)}
                       </p>
                     </div>

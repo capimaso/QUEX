@@ -1,130 +1,126 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import {
-  Bone,
-  Fish,
-  MapPin,
-  Waves,
-} from 'lucide-react'
-import { Badge } from '@/components/ui'
-import { fallbackImage } from '@/api/data'
+import { MapPin, Store } from 'lucide-react'
+import { Skeleton } from '@/components/ui'
+import ProductImage, { realProductImage } from '@/components/products/ProductImage'
+import { formatBRL, unitPhrase } from '@/lib/format'
 
-const unitLabel = unit =>
-  unit === 'unidade'
-    ? 'unid.'
-    : unit === 'duzia'
-      ? 'dúzia'
-      : 'kg'
-
+/*
+  Card de produto.
+  Celular: linha horizontal (foto à esquerda), mais produtos por tela.
+  A partir de 640px: card vertical com foto em 4:3.
+  Hierarquia: foto → nome → preço + unidade → vendedor e cidade.
+*/
 export default function ProductCard({
   product,
+  className = '',
 }) {
-  const currentPrice =
-    Number(
-      product.effective_price ??
-        product.price
-    )
+  const currentPrice = Number(product.effective_price ?? product.price)
+  const outOfStock = Number(product.quantity) <= 0
+  const traits = [
+    product.has_bones ? 'Com espinha' : 'Sem espinha',
+    product.water_type === 'salgada' ? 'Água salgada' : 'Água doce',
+  ]
 
   return (
     <Link
       to={`/product/${product.id}`}
-      className="quex-card-motion group overflow-hidden rounded-2xl border border-gray-100 bg-white hover:border-[#5A5FBF]/40 hover:shadow-xl"
+      className={`quex-card-motion group flex gap-3.5 overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 hover:border-navy-200 hover:shadow-lg sm:flex-col sm:gap-0 sm:p-0 ${className}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-        <img
-          src={
-            product.image_url ||
-            fallbackImage
-          }
+      <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none">
+        <ProductImage
+          src={realProductImage(product)}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-105"
-          loading="lazy"
-          onError={event => {
-            event.currentTarget.src =
-              fallbackImage
-          }}
+          responsive
+          className="h-full w-full"
+          imgClassName="quex-card-image"
         />
 
-        {product.quantity <= 0 && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-            <span className="text-sm font-semibold text-white">
-              Sem Estoque
+        {outOfStock && (
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-900/60">
+            <span className="rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-800">
+              Sem estoque
             </span>
           </div>
         )}
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1.5 sm:left-3 sm:top-3">
           {product.species && (
-            <Badge className="bg-white/90 text-[#0D1273]">
-              <Fish className="mr-1 h-3 w-3" />
+            <span className="hidden rounded-md bg-white/95 px-2 py-1 text-xs font-semibold text-[#0D1273] shadow-sm sm:inline-flex">
               {product.species}
-            </Badge>
+            </span>
           )}
 
           {product.promotion_active && (
-            <Badge className="bg-[#F2541B] text-white">
-              {product.discount_percent}% OFF
-            </Badge>
+            <span className="inline-flex rounded-md bg-coral-700 px-1.5 py-0.5 text-xs font-bold text-white sm:px-2 sm:py-1">
+              -{product.discount_percent}%
+            </span>
           )}
         </div>
       </div>
 
-      <div className="space-y-2 p-4">
-        <h3 className="line-clamp-1 font-semibold text-[#0D1273] transition-colors duration-200 ease-in-out group-hover:text-[#5A5FBF]">
+      <div className="flex min-w-0 flex-1 flex-col sm:p-4">
+        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-brand transition-colors duration-fast group-hover:text-navy-600">
           {product.name}
         </h3>
 
-        <p className="line-clamp-2 text-xs text-gray-500">
-          {product.description ||
-            'Produto fresco anunciado por vendedor local.'}
+        <p className="mt-1 text-sm text-gray-500">
+          {product.species && (
+            <span className="sm:hidden">{product.species} · </span>
+          )}
+          {traits.join(' · ')}
         </p>
 
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Badge className="bg-[#0D1273]/5 text-[#0D1273]">
-            <Bone className="mr-1 h-3 w-3" />
-            {product.has_bones
-              ? 'Com espinha'
-              : 'Sem espinha'}
-          </Badge>
+        <div className="mt-2 sm:mt-3">
+          {product.promotion_active && (
+            <p className="text-sm text-gray-500">
+              <span className="sr-only">De </span>
+              <span className="line-through">{formatBRL(product.price)}</span>
+              <span className="sr-only"> por</span>
+            </p>
+          )}
 
-          <Badge className="bg-[#0D1273]/5 text-[#0D1273]">
-            <Waves className="mr-1 h-3 w-3" />
-            {product.water_type ===
-            'salgada'
-              ? 'Água salgada'
-              : 'Água doce'}
-          </Badge>
-        </div>
-
-        <div className="flex items-end justify-between gap-3 pt-1">
-          <div>
-            {product.promotion_active && (
-              <div className="text-xs text-gray-400 line-through">
-                R$ {Number(product.price).toFixed(2)}
-              </div>
-            )}
-
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
             <span
-              className={`text-xl font-bold ${
-                product.promotion_active
-                  ? 'text-[#F2541B]'
-                  : 'text-[#0D1273]'
+              className={`text-xl font-bold tabular-nums tracking-tight ${
+                product.promotion_active ? 'text-coral-700' : 'text-brand'
               }`}
             >
-              R$ {currentPrice.toFixed(2)}
+              {formatBRL(currentPrice)}
             </span>
-
-            <span className="ml-1 text-xs text-gray-400">
-              /{unitLabel(product.unit)}
+            <span className="text-sm text-gray-500">
+              {unitPhrase(product.unit)}
             </span>
-          </div>
+          </p>
+        </div>
 
-          <span className="flex max-w-[46%] items-center gap-1 truncate text-xs text-gray-400">
-            <MapPin className="h-3 w-3 flex-shrink-0" />
-            {product.seller_name}
-          </span>
+        <div className="mt-auto pt-2.5 sm:mt-3 sm:border-t sm:border-gray-100 sm:pt-3">
+          <p className="flex min-w-0 items-center gap-1.5 text-sm text-gray-600">
+            <Store className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <span className="truncate">{product.seller_name}</span>
+          </p>
+          {product.seller_location && (
+            <p className="mt-0.5 hidden min-w-0 items-center gap-1.5 text-sm text-gray-500 sm:flex">
+              <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              <span className="truncate">{product.seller_location}</span>
+            </p>
+          )}
         </div>
       </div>
     </Link>
+  )
+}
+
+export function ProductCardSkeleton() {
+  return (
+    <div className="flex gap-3.5 rounded-2xl border border-gray-200 bg-white p-3 sm:flex-col sm:gap-0 sm:p-0">
+      <Skeleton className="h-28 w-28 shrink-0 rounded-xl sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none" />
+      <div className="flex-1 space-y-2.5 sm:p-4">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-3.5 w-1/2" />
+        <Skeleton className="h-6 w-2/5" />
+        <Skeleton className="h-3.5 w-3/5" />
+      </div>
+    </div>
   )
 }

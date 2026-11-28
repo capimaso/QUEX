@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import {
   Navigate,
   Route,
@@ -17,31 +17,33 @@ import AdminRoute from '@/components/AdminRoute'
 import SupportWidget from '@/components/SupportWidget'
 import LoadingFish from '@/components/LoadingFish'
 import Login from '@/pages/Login'
-import Register from '@/pages/Register'
-import ClaimCpf from '@/pages/ClaimCpf'
-import VerifyEmail from '@/pages/VerifyEmail'
-import AuthCallback from '@/pages/AuthCallback'
-import CompleteProfile from '@/pages/CompleteProfile'
-import ForgotPassword from '@/pages/ForgotPassword'
-import ResetPassword from '@/pages/ResetPassword'
 import Home from '@/pages/Home'
 import Marketplace from '@/pages/Marketplace'
 import ProductDetail from '@/pages/ProductDetailModule12'
-import Cart from '@/pages/Cart'
-import Checkout from '@/pages/CheckoutModule11'
-import Orders from '@/pages/OrdersModule13'
-import OrderDetail from '@/pages/OrderDetailModule13'
-import ChatPage from '@/pages/ChatPage'
-import Profile from '@/pages/ProfileModule11'
-import Settings from '@/pages/Settings'
-import Sellers from '@/pages/Sellers'
-import PublicProfile from '@/pages/PublicProfileModule11'
-import Privacy from '@/pages/Privacy'
-import Terms from '@/pages/Terms'
-import AdminDashboard from '@/pages/admin/AdminDashboardModule13'
-import SellerDashboard from '@/pages/seller/SellerDashboardModule13'
-import ProductForm from '@/pages/seller/ProductForm'
 import NotFound from '@/pages/NotFound'
+
+// Telas menos frequentes carregam sob demanda (bundle inicial menor).
+const Register = lazy(() => import('@/pages/Register'))
+const ClaimCpf = lazy(() => import('@/pages/ClaimCpf'))
+const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'))
+const AuthCallback = lazy(() => import('@/pages/AuthCallback'))
+const CompleteProfile = lazy(() => import('@/pages/CompleteProfile'))
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
+const Cart = lazy(() => import('@/pages/Cart'))
+const Checkout = lazy(() => import('@/pages/CheckoutModule11'))
+const Orders = lazy(() => import('@/pages/OrdersModule13'))
+const OrderDetail = lazy(() => import('@/pages/OrderDetailModule13'))
+const ChatPage = lazy(() => import('@/pages/ChatPage'))
+const Profile = lazy(() => import('@/pages/ProfileModule11'))
+const Settings = lazy(() => import('@/pages/Settings'))
+const Sellers = lazy(() => import('@/pages/Sellers'))
+const PublicProfile = lazy(() => import('@/pages/PublicProfileModule11'))
+const Privacy = lazy(() => import('@/pages/Privacy'))
+const Terms = lazy(() => import('@/pages/Terms'))
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboardModule13'))
+const SellerDashboard = lazy(() => import('@/pages/seller/SellerDashboardModule13'))
+const ProductForm = lazy(() => import('@/pages/seller/ProductForm'))
 
 function Gate() {
   const { loading } = useAuth()
@@ -51,12 +53,17 @@ function Gate() {
       <LoadingFish
         fullscreen
         size="lg"
-        label="Preparando o QUÉX..."
+        label="Preparando o QUÉX…"
       />
     )
   }
 
   return (
+    <Suspense
+      fallback={
+        <LoadingFish fullscreen size="lg" label="Carregando…" />
+      }
+    >
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -119,6 +126,7 @@ function Gate() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   )
 }
 

@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import {
-  Fish,
-  LogIn,
-} from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { cartCount } from '@/api/data'
+import BrandMark from '@/components/BrandMark'
 import ProductQuestions from '@/components/ProductQuestions'
 import Footer from '@/components/layout/Footer'
 import NavBar from '@/components/layout/NavBar'
@@ -13,28 +11,25 @@ import { useAuth } from '@/lib/AuthContext'
 
 function GuestHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-[#5A5FBF]/20 bg-white/95 shadow-sm backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link
-          to="/login"
-          className="flex items-center gap-2"
-        >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D1273]">
-            <Fish className="h-5 w-5 text-white" />
-          </div>
+    <header className="quex-navbar sticky top-0 z-50 border-b border-gray-200 bg-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <BrandMark to="/login" />
 
-          <span className="text-xl font-heading font-bold tracking-tight text-[#0D1273]">
-            QUÉX
-          </span>
-        </Link>
-
-        <Link
-          to="/login"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0D1273] px-4 py-2 text-sm font-semibold text-white"
-        >
-          <LogIn className="h-4 w-4" />
-          Entrar
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <Link
+            to="/register"
+            className="quex-press hidden min-h-11 items-center rounded-[10px] px-3 text-[0.9375rem] font-semibold text-brand hover:bg-navy-50 sm:inline-flex"
+          >
+            Criar conta
+          </Link>
+          <Link
+            to="/login"
+            className="quex-press inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[#0D1273] px-4 text-[0.9375rem] font-semibold text-white hover:bg-navy-700"
+          >
+            <LogIn className="h-[18px] w-[18px]" aria-hidden="true" />
+            Entrar
+          </Link>
+        </div>
       </div>
     </header>
   )
@@ -61,7 +56,11 @@ export default function ProductDetailModule12() {
   }, [user?.id, user?.role, user?.tipo])
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50/50">
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <a href="#conteudo" className="skip-link">
+        Pular para o conteúdo
+      </a>
+
       {user ? (
         <NavBar
           user={user}
@@ -71,7 +70,7 @@ export default function ProductDetailModule12() {
         <GuestHeader />
       )}
 
-      <main className="flex-1">
+      <main id="conteudo" tabIndex={-1} className="flex-1 pb-12 outline-none">
         <ProductDetailModule11 />
         <ProductQuestions productId={id} />
       </main>

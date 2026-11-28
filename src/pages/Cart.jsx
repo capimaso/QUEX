@@ -9,7 +9,6 @@ import {
 } from 'react-router-dom'
 import {
   ArrowRight,
-  Fish,
   Minus,
   Plus,
   ShoppingCart,
@@ -22,7 +21,9 @@ import {
   updateCartItem,
 } from '@/api/data'
 import LoadingFish from '@/components/LoadingFish'
+import ProductImage from '@/components/products/ProductImage'
 import { Button } from '@/components/ui'
+import { formatBRL } from '@/lib/format'
 
 export default function Cart() {
   const [data, setData] =
@@ -42,14 +43,18 @@ export default function Cart() {
       .then(setData)
       .catch(error =>
         toast.error(
-          error.message
+          error.message,
+          { id: 'cart-load' }
         )
       )
       .finally(() =>
         setLoading(false)
       )
 
-  useEffect(load, [])
+  // Bloco com chaves: load() devolve uma Promise, que não pode virar a função de limpeza do efeito.
+  useEffect(() => {
+    load()
+  }, [])
 
   const items =
     data.items || []
@@ -112,187 +117,205 @@ export default function Cart() {
       <div className="flex justify-center py-32">
         <LoadingFish
           size="lg"
-          label="Carregando carrinho..."
+          label="Carregando carrinho…"
         />
       </div>
     )
   }
 
+  const stepper =
+    'quex-press flex h-11 w-11 items-center justify-center text-brand hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-35'
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-heading font-bold text-[#0D1273] md:text-3xl">
-          Seu Carrinho
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-10 lg:px-8">
+      <div className="mb-6">
+        <h1 className="font-heading text-[1.75rem] font-bold text-brand md:text-[2.25rem]">
+          Seu carrinho
         </h1>
 
         <p className="mt-1 text-gray-500">
-          Revise seus produtos antes de finalizar o pedido
+          Revise seus produtos antes de finalizar o pedido.
         </p>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-gray-100 bg-white p-16 text-center">
-          <ShoppingCart className="mx-auto mb-4 h-14 w-14 text-gray-300" />
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
+          <ShoppingCart className="mx-auto mb-3 h-10 w-10 text-navy-300" aria-hidden="true" />
 
-          <p className="text-lg font-medium text-gray-600">
+          <p className="text-lg font-semibold text-brand">
             Seu carrinho está vazio
+          </p>
+          <p className="mt-1 text-gray-500">
+            Escolha um pescado e toque em “Adicionar ao carrinho”.
           </p>
 
           <Link
             to="/marketplace"
-            className="mt-4 inline-flex items-center font-medium text-[#0D1273] hover:underline"
+            className="btn-accent mt-6 inline-flex min-h-12 items-center gap-2 rounded-[10px] px-5"
           >
-            Ver marketplace
-            <ArrowRight className="ml-1 h-4 w-4" />
+            Ver produtos
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-3">
+        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+          <ul className="space-y-3" aria-label="Produtos no carrinho">
             {items.map(item => (
-              <div
+              <li
                 key={item.id}
-                className="flex gap-4 rounded-2xl border border-gray-100 bg-white p-4"
+                className="flex gap-4 rounded-2xl border border-gray-200 bg-white p-4"
               >
                 <Link
                   to={`/product/${item.product_id}`}
-                  className="shrink-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5A5FBF]"
+                  className="shrink-0 rounded-xl"
                   aria-label={`Abrir anúncio de ${item.product_name}`}
                 >
-                  <img
-                    src={
-                      item.product_image
-                    }
-                    alt={
-                      item.product_name
-                    }
-                    className="h-20 w-20 rounded-xl bg-gray-100 object-cover transition hover:opacity-90"
-                    onError={event => {
-                      event.currentTarget.style.display =
-                        'none'
-                    }}
+                  <ProductImage
+                    src={item.product_image}
+                    alt=""
+                    compact
+                    className="h-20 w-20 rounded-xl sm:h-24 sm:w-24"
                   />
                 </Link>
 
                 <div className="min-w-0 flex-1">
-                  <Link
-                    to={`/product/${item.product_id}`}
-                    className="font-semibold text-[#0D1273] hover:underline"
-                  >
-                    <h3 className="truncate">
-                      {item.product_name}
-                    </h3>
-                  </Link>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        to={`/product/${item.product_id}`}
+                        className="block font-semibold text-brand hover:underline"
+                      >
+                        <h3 className="line-clamp-2">
+                          {item.product_name}
+                        </h3>
+                      </Link>
 
-                  <p className="mt-1 text-xs text-gray-400">
-                    {item.seller_name}
-                  </p>
-
-                  {item.promotion_active && (
-                    <p className="mt-2 text-xs text-gray-400 line-through">
-                      R$ {Number(item.original_price).toFixed(2)}
-                    </p>
-                  )}
-
-                  <p
-                    className={`${
-                      item.promotion_active
-                        ? 'text-[#F2541B]'
-                        : ''
-                    } text-sm font-medium`}
-                  >
-                    R$ {Number(item.product_price).toFixed(2)} / unidade
-                  </p>
-
-                  <p className="mt-1 text-xs text-gray-400">
-                    Subtotal: R$ {Number(item.subtotal).toFixed(2)}
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-end justify-between">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      remove(item)
-                    }
-                    className="rounded-lg p-2 text-red-400 hover:bg-red-50"
-                    aria-label={`Remover ${item.product_name}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-
-                  <div className="inline-flex items-center overflow-hidden rounded-xl border border-gray-200">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        update(
-                          item,
-                          -1
-                        )
-                      }
-                      disabled={
-                        item.quantity <= 1
-                      }
-                      className="p-2 disabled:opacity-30"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-
-                    <span className="w-8 text-center text-sm">
-                      {item.quantity}
-                    </span>
+                      <p className="mt-0.5 text-sm text-gray-500">
+                        {item.seller_name}
+                      </p>
+                    </div>
 
                     <button
                       type="button"
                       onClick={() =>
-                        update(
-                          item,
-                          1
-                        )
+                        remove(item)
                       }
-                      disabled={
-                        item.product &&
-                        item.quantity >=
-                          item.product.quantity
-                      }
-                      className="p-2 disabled:opacity-30"
+                      className="quex-press -mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50"
+                      aria-label={`Remover ${item.product_name} do carrinho`}
                     >
-                      <Plus className="h-4 w-4" />
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
 
-          <div className="sticky top-24 h-fit rounded-2xl border border-gray-100 bg-white p-5">
-            <h2 className="font-semibold text-[#0D1273]">
-              Resumo
+                  <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      {item.promotion_active && (
+                        <p className="text-sm text-gray-500 line-through">
+                          {formatBRL(item.original_price)}
+                        </p>
+                      )}
+
+                      <p
+                        className={`${
+                          item.promotion_active
+                            ? 'text-coral-700'
+                            : 'text-gray-700'
+                        } text-[0.9375rem] font-medium tabular-nums`}
+                      >
+                        Preço unitário: {formatBRL(item.product_price)}
+                      </p>
+
+                      <p className="mt-0.5 text-[0.9375rem] text-gray-600">
+                        Subtotal:{' '}
+                        <strong className="font-semibold text-brand tabular-nums">
+                          {formatBRL(item.subtotal)}
+                        </strong>
+                      </p>
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-label={`Quantidade de ${item.product_name}`}
+                      className="inline-flex items-center overflow-hidden rounded-[10px] border border-gray-300"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update(
+                            item,
+                            -1
+                          )
+                        }
+                        disabled={
+                          item.quantity <= 1
+                        }
+                        className={stepper}
+                        aria-label="Diminuir quantidade"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <output aria-live="polite" className="w-10 text-center font-semibold tabular-nums text-brand">
+                        {item.quantity}
+                      </output>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update(
+                            item,
+                            1
+                          )
+                        }
+                        disabled={
+                          item.product &&
+                          item.quantity >=
+                            item.product.quantity
+                        }
+                        className={stepper}
+                        aria-label="Aumentar quantidade"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="h-fit rounded-2xl border border-gray-200 bg-white p-5 lg:sticky lg:top-24">
+            <h2 className="text-lg font-semibold text-brand">
+              Resumo do pedido
             </h2>
 
-            <div className="mt-4 flex justify-between text-sm">
-              <span className="text-gray-500">
-                Subtotal
+            <div className="mt-4 flex justify-between text-[0.9375rem]">
+              <span className="text-gray-600">
+                Produtos
               </span>
 
-              <span className="font-medium">
-                R$ {total.toFixed(2)}
+              <span className="font-medium tabular-nums">
+                {formatBRL(total)}
               </span>
             </div>
 
             <div className="my-4 border-t border-gray-100" />
 
-            <div className="mb-5 flex justify-between">
-              <span className="font-semibold text-[#0D1273]">
+            <div className="mb-1 flex items-baseline justify-between">
+              <span className="font-semibold text-brand">
                 Total
               </span>
 
-              <span className="text-xl font-bold text-[#0D1273]">
-                R$ {total.toFixed(2)}
+              <span className="text-2xl font-bold text-brand tabular-nums">
+                {formatBRL(total)}
               </span>
             </div>
+            <p className="mb-5 text-sm text-gray-500">
+              O frete é calculado na próxima etapa.
+            </p>
 
             <Button
+              size="lg"
               className="w-full"
               onClick={() =>
                 navigate(
@@ -300,14 +323,13 @@ export default function Cart() {
                 )
               }
             >
-              Continuar para checkout
-              <ArrowRight className="ml-2 h-4 w-4" />
+              Continuar para pagamento
+              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
             </Button>
 
-            <div className="mt-4 text-center text-xs text-gray-400">
-              <Fish className="mr-1 inline h-3 w-3" />
+            <p className="mt-4 text-center text-sm text-gray-500">
               Promoções são revalidadas novamente no checkout.
-            </div>
+            </p>
           </div>
         </div>
       )}

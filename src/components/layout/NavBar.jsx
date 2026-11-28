@@ -5,11 +5,11 @@ import React, {
 } from 'react'
 import {
   Link,
+  NavLink,
   useLocation,
 } from 'react-router-dom'
 import {
   ChevronDown,
-  Fish,
   LogOut,
   Menu,
   Package,
@@ -18,12 +18,18 @@ import {
   ShoppingCart,
   Store,
   User,
+  Users,
   X,
 } from 'lucide-react'
-import { Badge } from '@/components/ui'
 import Avatar from '@/components/Avatar'
+import BrandMark from '@/components/BrandMark'
 import NotificationBell from '@/components/NotificationBell'
 import { useAuth } from '@/lib/AuthContext'
+
+const PRIMARY_LINKS = [
+  { to: '/marketplace', label: 'Produtos', icon: Store },
+  { to: '/sellers', label: 'Vendedores', icon: Users },
+]
 
 export default function NavBar({
   user,
@@ -32,7 +38,7 @@ export default function NavBar({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const menuRef = useRef(null)
-  const closeTimerRef = useRef(null)
+  const menuButtonRef = useRef(null)
 
   const {
     logout,
@@ -64,85 +70,102 @@ export default function NavBar({
       }
     }
 
-    document.addEventListener('pointerdown', onPointerDown)
+    const onKeyDown = event => {
+      if (event.key !== 'Escape') return
+      setUserMenuOpen(open => {
+        if (open) menuButtonRef.current?.focus()
+        return false
+      })
+      setMobileOpen(false)
+    }
 
-    return () =>
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+
+    return () => {
       document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [])
 
   useEffect(() => {
     closeAll()
   }, [location.pathname])
 
-  const linkClass = path =>
-    `text-sm font-medium transition-colors ${
-      location.pathname === path
-        ? 'font-semibold text-[#0D1273]'
-        : 'text-gray-600 hover:text-[#0D1273]'
-    }`
-
-  const dropdownLink =
-    'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 transition hover:bg-[#5A5FBF]/10 hover:text-[#0D1273]'
-
   const accountLabel =
     canBuy && canSell
-      ? 'Comprador e Vendedor'
+      ? 'Comprador e vendedor'
       : isAdmin
         ? accessLevel.toUpperCase()
         : canSell
           ? 'Vendedor'
           : 'Comprador'
 
+  const accountLinks = [
+    { to: '/profile', label: 'Meu perfil', icon: User, show: true },
+    { to: '/orders', label: 'Meus pedidos', icon: Package, show: canBuy },
+    { to: '/seller/dashboard', label: 'Painel do vendedor', icon: Store, show: canSell },
+    { to: '/admin', label: 'Painel administrativo', icon: ShieldCheck, show: isAdmin },
+    { to: '/settings', label: 'Configurações', icon: Settings, show: true },
+  ].filter(item => item.show)
+
+  const desktopLink = ({ isActive }) =>
+    `relative inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] transition-colors duration-fast ${
+      isActive
+        ? 'font-semibold text-brand after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:rounded-full after:bg-current'
+        : 'font-medium text-gray-600 hover:bg-navy-50 hover:text-brand'
+    }`
+
+  const dropdownLink =
+    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[0.9375rem] text-gray-700 transition-colors duration-fast hover:bg-navy-50 hover:text-brand'
+
+  const mobileLink = ({ isActive }) =>
+    `flex min-h-12 items-center gap-3 rounded-xl px-3 text-base transition-colors duration-fast ${
+      isActive
+        ? 'bg-navy-50 font-semibold text-brand'
+        : 'font-medium text-gray-700 hover:bg-navy-50'
+    }`
+
   return (
-    <nav className="quex-navbar sticky top-0 z-50 border-b border-[#5A5FBF]/20 bg-white/95 shadow-sm backdrop-blur-md">
+    <header className="quex-navbar sticky top-0 z-50 border-b border-gray-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center gap-8">
-            <Link
-              to="/"
-              className="flex items-center gap-2"
-              onClick={closeAll}
-            >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D1273]">
-                <Fish className="h-5 w-5 text-white" />
-              </div>
+        <div className="flex h-16 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-6">
+            <BrandMark onClick={closeAll} />
 
-              <span className="text-xl font-heading font-bold tracking-tight text-[#0D1273]">
-                QUÉX
-              </span>
-            </Link>
-
-            <div className="hidden items-center gap-6 md:flex">
-              <Link
-                to="/marketplace"
-                className={linkClass('/marketplace')}
-              >
-                Marketplace
-              </Link>
-
-              <Link
-                to="/sellers"
-                className={linkClass('/sellers')}
-              >
-                Vendedores
-              </Link>
-            </div>
+            <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+              {PRIMARY_LINKS.map(item => (
+                <NavLink key={item.to} to={item.to} className={desktopLink}>
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             {canBuy && (
               <Link
                 to="/cart"
-                className="relative rounded-lg p-2 transition hover:bg-[#5A5FBF]/10"
-                aria-label="Abrir carrinho"
+                className="quex-press relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[10px] px-2.5 text-[0.9375rem] font-medium text-brand hover:bg-navy-50 sm:px-3"
+                aria-label={
+                  cartCount > 0
+                    ? `Carrinho, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}`
+                    : 'Carrinho'
+                }
               >
-                <ShoppingCart className="h-5 w-5 text-[#0D1273]" />
-
-                {cartCount > 0 && (
-                  <Badge className="absolute -right-1 -top-1 h-5 min-w-5 justify-center bg-[#0D1273] px-1 text-white">
-                    {cartCount}
-                  </Badge>
-                )}
+                <span className="relative">
+                  <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+                  {cartCount > 0 && (
+                    <span
+                      key={cartCount}
+                      aria-hidden="true"
+                      className="quex-pop absolute -right-2.5 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral-700 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white"
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
+                </span>
+                <span className="hidden sm:inline">Carrinho</span>
               </Link>
             )}
 
@@ -150,42 +173,18 @@ export default function NavBar({
 
             <div
               ref={menuRef}
-              className="relative"
-              onMouseEnter={() => {
-                if (
-                  !window.matchMedia('(min-width: 768px)').matches
-                ) {
-                  return
-                }
-
-                if (closeTimerRef.current) {
-                  clearTimeout(closeTimerRef.current)
-                  closeTimerRef.current = null
-                }
-
-                setUserMenuOpen(true)
-              }}
-              onMouseLeave={() => {
-                if (
-                  !window.matchMedia('(min-width: 768px)').matches
-                ) {
-                  return
-                }
-
-                closeTimerRef.current =
-                  setTimeout(() => {
-                    setUserMenuOpen(false)
-                  }, 250)
-              }}
+              className="relative hidden md:block"
             >
               <button
+                ref={menuButtonRef}
                 type="button"
                 onClick={() =>
                   setUserMenuOpen(value => !value)
                 }
-                className="flex items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-[#5A5FBF]/10 sm:px-3"
+                className="quex-press flex min-h-11 items-center gap-2.5 rounded-[10px] py-1 pl-1.5 pr-2.5 hover:bg-navy-50"
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
+                aria-label={`Minha conta: ${user?.full_name || 'Usuário'}`}
               >
                 <Avatar
                   src={user?.foto_url}
@@ -193,17 +192,18 @@ export default function NavBar({
                   size={32}
                 />
 
-                <div className="hidden max-w-36 text-left sm:block">
-                  <p className="truncate text-xs font-medium text-[#0D1273]">
+                <span className="hidden max-w-40 text-left lg:block">
+                  <span className="block truncate text-sm font-semibold text-brand">
                     {user?.full_name || 'Usuário'}
-                  </p>
-                  <p className="text-[10px] text-gray-400">
+                  </span>
+                  <span className="block text-xs text-gray-500">
                     {accountLabel}
-                  </p>
-                </div>
+                  </span>
+                </span>
 
                 <ChevronDown
-                  className={`hidden h-4 w-4 text-gray-400 transition sm:block ${
+                  aria-hidden="true"
+                  className={`h-4 w-4 text-gray-500 transition-transform duration-fast ease-out ${
                     userMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -212,69 +212,34 @@ export default function NavBar({
               {userMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1 w-60 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl"
+                  aria-label="Minha conta"
+                  className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl"
                 >
-                  <div className="border-b border-gray-100 px-3 py-2 sm:hidden">
-                    <p className="truncate text-sm font-semibold text-[#0D1273]">
+                  <div className="px-3 pb-2 pt-2 lg:hidden">
+                    <p className="truncate text-sm font-semibold text-brand">
                       {user?.full_name || 'Usuário'}
                     </p>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-500">
                       {accountLabel}
                     </p>
                   </div>
 
-                  <Link
-                    to="/profile"
-                    className={dropdownLink}
-                    role="menuitem"
-                  >
-                    <User className="h-4 w-4" />
-                    Meu Perfil
-                  </Link>
+                  {accountLinks.map(item => {
+                    const Icon = item.icon
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={dropdownLink}
+                        role="menuitem"
+                      >
+                        <Icon className="h-[18px] w-[18px] text-gray-500" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    )
+                  })}
 
-                  <Link
-                    to="/settings"
-                    className={dropdownLink}
-                    role="menuitem"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Configurações
-                  </Link>
-
-                  {canBuy && (
-                    <Link
-                      to="/orders"
-                      className={dropdownLink}
-                      role="menuitem"
-                    >
-                      <Package className="h-4 w-4" />
-                      Pedidos
-                    </Link>
-                  )}
-
-                  {canSell && (
-                    <Link
-                      to="/seller/dashboard"
-                      className={dropdownLink}
-                      role="menuitem"
-                    >
-                      <Store className="h-4 w-4" />
-                      Painel do Vendedor
-                    </Link>
-                  )}
-
-                  {isAdmin && (
-                    <Link
-                      to="/admin"
-                      className={dropdownLink}
-                      role="menuitem"
-                    >
-                      <ShieldCheck className="h-4 w-4" />
-                      Painel Administrativo
-                    </Link>
-                  )}
-
-                  <div className="my-1 border-t border-gray-100" />
+                  <div className="my-1.5 border-t border-gray-100" />
 
                   <button
                     type="button"
@@ -282,11 +247,11 @@ export default function NavBar({
                       closeAll()
                       await logout()
                     }}
-                    className={`${dropdownLink} text-red-600 hover:bg-red-50 hover:text-red-700`}
+                    className={`${dropdownLink} text-red-700 hover:bg-red-50 hover:text-red-800`}
                     role="menuitem"
                   >
-                    <LogOut className="h-4 w-4" />
-                    Sair
+                    <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+                    Sair da conta
                   </button>
                 </div>
               )}
@@ -294,40 +259,99 @@ export default function NavBar({
 
             <button
               type="button"
-              className="rounded-lg p-2 transition hover:bg-[#5A5FBF]/10 md:hidden"
+              className="quex-press inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-[0.9375rem] font-semibold text-brand hover:bg-navy-50 md:hidden"
               onClick={() => setMobileOpen(value => !value)}
-              aria-label="Abrir navegação"
+              aria-expanded={mobileOpen}
+              aria-controls="quex-mobile-menu"
             >
               {mobileOpen ? (
-                <X className="h-5 w-5 text-[#0D1273]" />
+                <X className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5 text-[#0D1273]" />
+                <Menu className="h-5 w-5" aria-hidden="true" />
               )}
+              {mobileOpen ? 'Fechar' : 'Menu'}
             </button>
           </div>
         </div>
-
-        {mobileOpen && (
-          <div className="space-y-1 border-t border-gray-100 pb-4 pt-3 md:hidden">
-            <Link
-              to="/marketplace"
-              onClick={closeAll}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-[#5A5FBF]/10"
-            >
-              Marketplace
-            </Link>
-
-            <Link
-              to="/sellers"
-              onClick={closeAll}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-[#5A5FBF]/10"
-            >
-              <Store className="h-4 w-4" />
-              Vendedores
-            </Link>
-          </div>
-        )}
       </div>
-    </nav>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Fechar menu"
+          tabIndex={-1}
+          onClick={() => setMobileOpen(false)}
+          className="quex-backdrop fixed inset-x-0 bottom-0 top-16 -z-10 bg-gray-900/30 md:hidden"
+        />
+      )}
+
+      {mobileOpen && (
+        <div
+          id="quex-mobile-menu"
+          className="quex-panel-in max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-gray-100 bg-white md:hidden"
+        >
+          <div className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-3">
+            <nav aria-label="Principal (celular)" className="space-y-1">
+              {PRIMARY_LINKS.map(item => {
+                const Icon = item.icon
+                return (
+                  <NavLink key={item.to} to={item.to} onClick={closeAll} className={mobileLink}>
+                    <Icon className="h-5 w-5 text-gray-500" aria-hidden="true" />
+                    {item.label}
+                  </NavLink>
+                )
+              })}
+              {canBuy && (
+                <NavLink to="/cart" onClick={closeAll} className={mobileLink}>
+                  <ShoppingCart className="h-5 w-5 text-gray-500" aria-hidden="true" />
+                  Carrinho
+                  {cartCount > 0 && (
+                    <span className="ml-auto rounded-full bg-coral-700 px-2 py-0.5 text-sm font-bold text-white">
+                      {cartCount}
+                    </span>
+                  )}
+                </NavLink>
+              )}
+            </nav>
+
+            <div className="border-t border-gray-100 pt-4">
+              <div className="mb-2 flex items-center gap-3 px-3">
+                <Avatar src={user?.foto_url} name={user?.full_name} size={36} />
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold text-brand">
+                    {user?.full_name || 'Usuário'}
+                  </p>
+                  <p className="text-sm text-gray-500">{accountLabel}</p>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                {accountLinks.map(item => {
+                  const Icon = item.icon
+                  return (
+                    <NavLink key={item.to} to={item.to} onClick={closeAll} className={mobileLink}>
+                      <Icon className="h-5 w-5 text-gray-500" aria-hidden="true" />
+                      {item.label}
+                    </NavLink>
+                  )
+                })}
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    closeAll()
+                    await logout()
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-base font-medium text-red-700 hover:bg-red-50"
+                >
+                  <LogOut className="h-5 w-5" aria-hidden="true" />
+                  Sair da conta
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
   )
 }
