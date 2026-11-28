@@ -23,7 +23,9 @@ import {
   CONTACT_WARNING,
 } from './_lib/antiContact.js'
 
-const REPORT_TO = 'denuncias.quex@proton.me'
+// Caixa oficial que recebe as denúncias. Pode ser trocada na Vercel
+// pela variável REPORT_TO_EMAIL, sem mexer no código.
+const DEFAULT_REPORT_TO = 'contato@quexpescados.com.br'
 const DEFAULT_FROM = 'QUÉX <onboarding@resend.dev>'
 
 const CATEGORIES = new Set([
@@ -70,6 +72,9 @@ async function sendReportEmail({
 
   const from =
     cleanText(process.env.RESEND_FROM_EMAIL) || DEFAULT_FROM
+
+  const to =
+    cleanText(process.env.REPORT_TO_EMAIL) || DEFAULT_REPORT_TO
 
   const productLabel = product
     ? `#${product.id} — ${product.nome || 'Produto sem nome'}`
@@ -134,7 +139,7 @@ async function sendReportEmail({
     },
     body: JSON.stringify({
       from,
-      to: [REPORT_TO],
+      to: [to],
       subject: `[QUÉX] Nova denúncia #${report.id} — ${report.categoria}`,
       html,
     }),
