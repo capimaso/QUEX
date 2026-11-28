@@ -25,7 +25,9 @@ import {
   calculateShipping,
   validateCoordinates,
 } from './_lib/shipping.js'
-import MockPaymentProvider from './_lib/payment/MockPaymentProvider.js'
+import MockPaymentProvider, {
+  PAYMENT_METHODS,
+} from './_lib/payment/MockPaymentProvider.js'
 
 const statusLabels = {
   aguardando_pagamento: 'Aguardando pagamento',
@@ -359,6 +361,17 @@ async function buildOrders(orders, viewer = null) {
               payment.data_aprovacao ||
               payment.data_pagamento ||
               null,
+            rejected_at: payment.data_rejeicao || null,
+            rejection_reason: payment.motivo_rejeicao || '',
+            rejected_by:
+              payment.rejeitado_por == null
+                ? null
+                : {
+                    id: Number(payment.rejeitado_por),
+                    name:
+                      sellerNames.get(Number(payment.rejeitado_por)) ||
+                      'Vendedor',
+                  },
           }
         : null,
       counterpart,
@@ -1066,10 +1079,10 @@ async function checkoutCreate(req, res) {
     body.payment_method ?? body.metodo_pagamento
   ).toLowerCase()
 
-  if (!['pix', 'cartao'].includes(paymentMethod)) {
+  if (!PAYMENT_METHODS.includes(paymentMethod)) {
     return badRequest(
       res,
-      'Escolha Pix ou Cartão de Crédito.'
+      'Escolha a forma de pagamento: Pix, Cartão, Boleto ou Dinheiro.'
     )
   }
 
@@ -1136,6 +1149,24 @@ async function checkoutCreate(req, res) {
       res,
       'Escolha retirada ou entrega para cada vendedor.'
     )
+  }
+
+  // Dinheiro é pago em mãos ao vendedor, na retirada (a mesma regra
+  // é conferida de novo no banco, em criar_pedido_atomico).
+  if (paymentMethod === 'dinheiro') {
+    if (snapshot.sellers.length !== 1) {
+      return badRequest(
+        res,
+        'Pagamento em dinheiro só vale para pedidos de um único vendedor.'
+      )
+    }
+
+    if ([...methodMap.values()].some(type => type !== 'retirada')) {
+      return badRequest(
+        res,
+        'Pagamento em dinheiro só vale para retirada em mãos.'
+      )
+    }
   }
 
   const sellers = await supabaseRequest(
@@ -1289,6 +1320,20 @@ async function mockConfirm(req, res) {
     return forbidden(res, 'Este pagamento não pertence ao pedido informado.')
   }
 
+  if (payment.forma_pagamento === 'dinheiro') {
+    return badRequest(
+      res,
+      'Pagamento em dinheiro é confirmado pelo vendedor, na retirada.'
+    )
+  }
+
+  if (payment.status === 'rejeitado') {
+    return badRequest(
+      res,
+      'Este pagamento foi rejeitado e não pode mais ser aprovado.'
+    )
+  }
+
   const provider = new MockPaymentProvider()
   const processed = await provider.processPayment(gatewayId)
 
@@ -1307,6 +1352,67 @@ async function mockConfirm(req, res) {
 
   return ok(res, {
     payment: Array.isArray(result) ? result[0] : result,
+  })
+}
+
+// RF01.1.8 e RF07: o vendedor do pedido decide um pagamento pendente.
+// action 'reject': rejeita (com motivo opcional) e cancela o pedido.
+// action 'confirm_cash': confirma que recebeu o pagamento em dinheiro.
+async function sellerPaymentDecision(req, res, action) {
+  const seller = await requireSeller(req, res)
+  if (!seller) return
+
+  if (req.method !== 'POST') {
+    return methodNotAllowed(res, ['POST'])
+  }
+
+  const body = readBody(req)
+  const orderId = Number(body.pedido_id)
+
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return badRequest(res, 'Pedido inválido.')
+  }
+
+  const delivery = await selectOne(
+    'entrega',
+    `pedido_id=eq.${encodeURIComponent(orderId)}&vendedor_id=eq.${encodeURIComponent(seller.id)}`
+  )
+
+  if (!delivery) {
+    return forbidden(res, 'Este pedido não pertence à sua loja.')
+  }
+
+  if (action === 'reject') {
+    const reason = clean(body.motivo ?? body.reason)
+
+    if (reason.length > 500) {
+      return badRequest(
+        res,
+        'O motivo pode ter no máximo 500 caracteres.'
+      )
+    }
+
+    await supabaseRpc('rejeitar_pagamento', {
+      p_pedido_id: orderId,
+      p_vendedor_id: Number(seller.id),
+      p_motivo: reason || null,
+    })
+  } else {
+    await supabaseRpc('confirmar_pagamento_dinheiro', {
+      p_pedido_id: orderId,
+      p_vendedor_id: Number(seller.id),
+    })
+  }
+
+  const freshOrder = await selectOne(
+    'pedido',
+    `id=eq.${encodeURIComponent(orderId)}`
+  )
+
+  const enriched = await buildOrders([freshOrder], seller)
+
+  return ok(res, {
+    order: enriched[0],
   })
 }
 
@@ -1397,6 +1503,14 @@ export default async function handler(req, res) {
 
     if (resource === 'mock_confirm') {
       return mockConfirm(req, res)
+    }
+
+    if (resource === 'payment_reject') {
+      return sellerPaymentDecision(req, res, 'reject')
+    }
+
+    if (resource === 'payment_confirm_cash') {
+      return sellerPaymentDecision(req, res, 'confirm_cash')
     }
 
     if (resource === 'admin_config') {

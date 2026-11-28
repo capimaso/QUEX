@@ -88,6 +88,14 @@
       "destination": "/api/orders?resource=mock_confirm"
     },
     {
+      "source": "/api/payment/reject",
+      "destination": "/api/orders?resource=payment_reject"
+    },
+    {
+      "source": "/api/payment/confirm-cash",
+      "destination": "/api/orders?resource=payment_confirm_cash"
+    },
+    {
       "source": "/api/admin/configuracao",
       "destination": "/api/orders?resource=admin_config"
     },
