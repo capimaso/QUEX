@@ -23,6 +23,7 @@ import {
   sendPrivateChatAudio,
   sendPrivateChatMessage,
 } from '@/api/module12'
+import AudioMessage from '@/components/AudioMessage'
 import AudioRecorderButton from '@/components/AudioRecorderButton'
 import ReportModal from '@/components/ReportModal'
 import {
@@ -63,7 +64,16 @@ export default function ChatPage() {
     try {
       const data = await getChatMessages(chatId)
       setChat(data.chat || null)
-      setMessages(data.messages || [])
+      // O link assinado do áudio muda a cada busca; manter o anterior evita
+      // que o player recarregue (e corte o áudio) a cada atualização.
+      setMessages(current => {
+        const previous = new Map(current.map(item => [item.id, item.audio_url]))
+        return (data.messages || []).map(item =>
+          item.audio_url && previous.get(item.id)
+            ? { ...item, audio_url: previous.get(item.id) }
+            : item
+        )
+      })
 
       if (!silent) {
         window.setTimeout(() => {
@@ -270,12 +280,10 @@ export default function ChatPage() {
                       </div>
 
                       {item.audio_url ? (
-                        <audio
-                          controls
-                          preload="none"
+                        <AudioMessage
                           src={item.audio_url}
-                          className="w-64 max-w-full"
-                          aria-label={`Mensagem de áudio${item.audio_duracao ? ` de ${item.audio_duracao} segundos` : ''}`}
+                          duration={item.audio_duracao}
+                          mine={mine}
                         />
                       ) : (
                         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">

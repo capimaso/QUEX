@@ -71,7 +71,7 @@ export async function signedAudioUrl(path) {
       {
         method: 'POST',
         headers: headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ expiresIn: 3600 }),
+        body: JSON.stringify({ expiresIn: CHAT_TTL_HOURS * 3600 }),
       }
     )
     if (!response.ok) return ''
