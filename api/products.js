@@ -268,6 +268,12 @@ function straightLineKm(from, to) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+const DISTANCE_BUCKETS_KM = [5, 10, 25, 50, 100]
+
+// Devolve o limite da faixa (ex.: 10 = "até 10 km") ou null acima de 100 km.
+const distanceBucket = km =>
+  DISTANCE_BUCKETS_KM.find(limit => km <= limit) ?? null
+
 async function withDistance(products, viewer) {
   if (
     !products.length ||
@@ -300,20 +306,18 @@ async function withDistance(products, viewer) {
       .filter(row => validPoint(row.lat, row.lng))
       .map(row => [
         Number(row.id),
-        Math.round(
+        distanceBucket(
           straightLineKm(origin, {
             lat: Number(row.lat),
             lng: Number(row.lng),
-          }) * 10
-        ) / 10,
+          })
+        ),
       ])
   )
 
   return products.map(product => ({
     ...product,
-    distance_km: distances.has(product.seller_id)
-      ? distances.get(product.seller_id)
-      : null,
+    distance_km: distances.get(product.seller_id) ?? null,
   }))
 }
 
@@ -575,8 +579,9 @@ export default async function handler(
         }
       )
 
-      // RF10: distância em linha reta do endereço do comprador até o
-      // vendedor. Só devolve o número em km, nunca as coordenadas.
+      // RF10: distância do endereço do comprador até o vendedor, devolvida só
+      // em faixas (até 5, 10, 25, 50 ou 100 km) para não permitir
+      // triangular o endereço do vendedor.
       products = await withDistance(
         products,
         viewer

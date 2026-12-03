@@ -43,8 +43,8 @@ const statusLabels = {
 }
 
 // RF01.1.5: etapas em que o vendedor ainda pode cancelar a parte dele.
+// Com pagamento pendente o caminho é rejeitar o pagamento (RF01.1.8).
 const SELLER_CANCELLABLE = [
-  'aguardando_pagamento',
   'pago',
   'em_preparo',
   'pronto',
@@ -1414,6 +1414,13 @@ async function sellerCancelOrder(req, res) {
 
   if (delivery.status === 'cancelado') {
     return badRequest(res, 'Este pedido já foi cancelado.')
+  }
+
+  if (delivery.status === 'aguardando_pagamento') {
+    return badRequest(
+      res,
+      'Com o pagamento pendente, rejeite o pagamento em vez de cancelar.'
+    )
   }
 
   if (!SELLER_CANCELLABLE.includes(delivery.status)) {

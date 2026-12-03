@@ -5,7 +5,8 @@ import { cancelSellerOrder } from '@/api/commerce'
 import { Button } from '@/components/ui'
 
 const REASON_MAX = 500
-const CANCELLABLE = ['aguardando_pagamento', 'pago', 'em_preparo', 'pronto']
+// Com pagamento pendente, o vendedor usa "Rejeitar pagamento".
+const CANCELLABLE = ['pago', 'em_preparo', 'pronto']
 
 /*
   RF01.1.5: o vendedor cancela a parte dele de um pedido que ainda não saiu.

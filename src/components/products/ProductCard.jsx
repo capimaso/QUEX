@@ -105,7 +105,7 @@ export default function ProductCard({
               <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
               <span className="truncate">
                 {product.seller_location}
-                {product.distance_km != null && ` · a ${String(product.distance_km).replace('.', ',')} km`}
+                {product.distance_km != null && ` · até ${product.distance_km} km`}
               </span>
             </p>
           )}

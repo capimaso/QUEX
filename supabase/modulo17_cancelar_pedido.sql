@@ -1,8 +1,10 @@
 -- QUÉX: módulo 17 — RF01.1.5 (vendedor cancela um pedido aberto)
 --
 -- O vendedor cancela só a parte do pedido que é da loja dele (a sua
--- entrega). Vale enquanto o pedido ainda não saiu: aguardando pagamento,
--- pago, em preparo ou pronto. Depois de enviado ou entregue, não cancela.
+-- entrega). Vale depois do pagamento validado e antes do envio: pago, em
+-- preparo ou pronto. Com pagamento pendente, o caminho é rejeitar o
+-- pagamento (módulo 15); assim a confirmação de um pagamento pendente nunca
+-- reabre uma entrega já cancelada, e o estoque não volta duas vezes.
 --
 -- Na mesma transação:
 --   * marca a entrega da loja como cancelada;
@@ -63,7 +65,11 @@ begin
     raise exception 'Este pedido já foi cancelado.' using errcode = 'P0001';
   end if;
 
-  if v_delivery.status not in ('aguardando_pagamento', 'pago', 'em_preparo', 'pronto') then
+  if v_delivery.status = 'aguardando_pagamento' then
+    raise exception 'Com o pagamento pendente, rejeite o pagamento em vez de cancelar.' using errcode = 'P0001';
+  end if;
+
+  if v_delivery.status not in ('pago', 'em_preparo', 'pronto') then
     raise exception 'Só é possível cancelar pedidos que ainda não foram enviados ou entregues.' using errcode = 'P0001';
   end if;
 
