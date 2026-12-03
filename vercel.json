@@ -4,9 +4,9 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/((?!api/).*)",
       "has": [{ "type": "host", "value": "quex-capimaso.vercel.app" }],
-      "destination": "https://quexpescados.com.br/:path*",
+      "destination": "https://quexpescados.com.br/$1",
       "permanent": false
     }
   ],
