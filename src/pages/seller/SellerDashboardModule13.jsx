@@ -38,6 +38,7 @@ import LoadingFish from '@/components/LoadingFish'
 import OrderStatusBadge from '@/components/OrderStatusBadge'
 import OrderReviewAction from '@/components/OrderReviewAction'
 import SellerPaymentPanel from '@/components/SellerPaymentPanel'
+import SellerCancelOrder from '@/components/SellerCancelOrder'
 import SellerWeatherCard from '@/components/SellerWeatherCard'
 import {
   Button,
@@ -404,6 +405,12 @@ function OrderModal({
                 Marcar como Entregue
               </Button>
             )}
+
+            <SellerCancelOrder
+              order={order}
+              sellerStatus={sellerStatus}
+              onUpdated={onUpdated}
+            />
 
             {order.status === 'entregue' && (
               <OrderReviewAction

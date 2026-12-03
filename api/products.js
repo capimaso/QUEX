@@ -245,6 +245,78 @@ async function withoutMissingSushi(fn, table, ...args) {
   }
 }
 
+const validPoint = (lat, lng) =>
+  lat !== null &&
+  lng !== null &&
+  lat !== '' &&
+  lng !== '' &&
+  Number.isFinite(Number(lat)) &&
+  Number.isFinite(Number(lng)) &&
+  Math.abs(Number(lat)) <= 90 &&
+  Math.abs(Number(lng)) <= 180
+
+function straightLineKm(from, to) {
+  const rad = value => (Number(value) * Math.PI) / 180
+  const dLat = rad(to.lat - from.lat)
+  const dLng = rad(to.lng - from.lng)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(from.lat)) *
+      Math.cos(rad(to.lat)) *
+      Math.sin(dLng / 2) ** 2
+
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+async function withDistance(products, viewer) {
+  if (
+    !products.length ||
+    !validPoint(viewer?.lat, viewer?.lng)
+  ) {
+    return products
+  }
+
+  const ids = [
+    ...new Set(products.map(product => product.seller_id).filter(Boolean)),
+  ]
+
+  let rows = []
+
+  try {
+    rows = await supabaseRequest(
+      `/usuario?select=id,lat,lng&id=in.(${ids.join(',')})`
+    )
+  } catch {
+    return products
+  }
+
+  const origin = {
+    lat: Number(viewer.lat),
+    lng: Number(viewer.lng),
+  }
+
+  const distances = new Map(
+    (rows || [])
+      .filter(row => validPoint(row.lat, row.lng))
+      .map(row => [
+        Number(row.id),
+        Math.round(
+          straightLineKm(origin, {
+            lat: Number(row.lat),
+            lng: Number(row.lng),
+          }) * 10
+        ) / 10,
+      ])
+  )
+
+  return products.map(product => ({
+    ...product,
+    distance_km: distances.has(product.seller_id)
+      ? distances.get(product.seller_id)
+      : null,
+  }))
+}
+
 async function sellerExists(userId) {
   return Boolean(
     await selectOne(
@@ -501,6 +573,13 @@ export default async function handler(
               ),
           }
         }
+      )
+
+      // RF10: distância em linha reta do endereço do comprador até o
+      // vendedor. Só devolve o número em km, nunca as coordenadas.
+      products = await withDistance(
+        products,
+        viewer
       )
 
       products =
