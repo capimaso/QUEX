@@ -132,3 +132,9 @@ export async function updateSellerOrderStatus(
     )
   ).order
 }
+
+// RF01.7: condições do tempo para pesca na localização do vendedor.
+export async function getSellerWeather() {
+  const data = await apiRequest('/api/seller/weather')
+  return data.weather
+}

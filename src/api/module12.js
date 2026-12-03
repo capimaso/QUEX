@@ -71,6 +71,21 @@ export async function sendPrivateChatMessage(chatId, message) {
   )
 }
 
+// RF01.4: envia uma mensagem de áudio (até 1 minuto) gravada no navegador.
+export async function sendPrivateChatAudio(chatId, { base64, mime, duration }) {
+  return apiRequest(
+    `/api/chats/${encodeURIComponent(chatId)}/messages`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        audio_base64: base64,
+        audio_mime: mime,
+        audio_duration: duration,
+      }),
+    }
+  )
+}
+
 export async function submitModule12Report({
   reporterId,
   reportedUserId,

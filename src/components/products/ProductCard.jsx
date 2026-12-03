@@ -20,7 +20,8 @@ export default function ProductCard({
   const traits = [
     product.has_bones ? 'Com espinha' : 'Sem espinha',
     product.water_type === 'salgada' ? 'Água salgada' : 'Água doce',
-  ]
+    product.for_sushi && 'Para sushi',
+  ].filter(Boolean)
 
   return (
     <Link

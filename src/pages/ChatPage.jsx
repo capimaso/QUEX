@@ -20,8 +20,10 @@ import {
 import toast from 'react-hot-toast'
 import {
   getChatMessages,
+  sendPrivateChatAudio,
   sendPrivateChatMessage,
 } from '@/api/module12'
+import AudioRecorderButton from '@/components/AudioRecorderButton'
 import ReportModal from '@/components/ReportModal'
 import {
   Button,
@@ -130,7 +132,7 @@ export default function ChatPage() {
   const title = useMemo(
     () =>
       chat?.counterpart_name
-        ? `Conversa com ${chat.counterpart_name}`
+        ? `${chat.counterpart_name}${chat.produto_nome ? ` · ${chat.produto_nome}` : ''}`
         : 'Chat do pedido',
     [chat]
   )
@@ -207,6 +209,9 @@ export default function ChatPage() {
             <p className="mt-1 text-sm text-gray-400">
               Pedido #{chat.pedido_id} · mantenha a negociação dentro do QUÉX
             </p>
+            <p className="mt-1 text-sm text-gray-500">
+              Conversa temporária: as mensagens somem depois de {chat.ttl_hours || 48} horas.
+            </p>
           </div>
         </div>
 
@@ -264,9 +269,19 @@ export default function ChatPage() {
                         )}
                       </div>
 
-                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                        {item.mensagem}
-                      </p>
+                      {item.audio_url ? (
+                        <audio
+                          controls
+                          preload="none"
+                          src={item.audio_url}
+                          className="w-64 max-w-full"
+                          aria-label={`Mensagem de áudio${item.audio_duracao ? ` de ${item.audio_duracao} segundos` : ''}`}
+                        />
+                      ) : (
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                          {item.mensagem}
+                        </p>
+                      )}
 
                       <div
                         className={`mt-2 flex items-center justify-end gap-1 text-[10px] ${
@@ -312,8 +327,24 @@ export default function ChatPage() {
                 </p>
               </div>
 
+              <AudioRecorderButton
+                disabled={sending}
+                onRecorded={async audio => {
+                  setSending(true)
+                  try {
+                    await sendPrivateChatAudio(chatId, audio)
+                    await load()
+                  } catch (error) {
+                    toast.error(error.message || 'Não foi possível enviar o áudio.')
+                  } finally {
+                    setSending(false)
+                  }
+                }}
+              />
+
               <Button
                 type="submit"
+                aria-label="Enviar mensagem"
                 className="h-12 shrink-0"
                 disabled={
                   sending ||

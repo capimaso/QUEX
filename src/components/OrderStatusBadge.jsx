@@ -18,6 +18,10 @@ const CONFIG = {
     label: 'Em Preparo',
     classes: 'bg-blue-100 text-blue-800',
   },
+  pronto: {
+    label: 'Pronto',
+    classes: 'bg-indigo-100 text-indigo-800',
+  },
   enviado: {
     label: 'Enviado',
     classes: 'bg-purple-100 text-purple-800',

@@ -17,11 +17,12 @@ import {
   InputWithIcon,
   Select,
 } from '@/components/ui'
-import { listProducts } from '@/api/data'
+import { listProducts, listSellers } from '@/api/data'
 import { useAuth } from '@/lib/AuthContext'
 
 const SORT_LABEL = {
   newest: 'Mais recentes',
+  oldest: 'Menos recentes',
   price_asc: 'Menor preço',
   price_desc: 'Maior preço',
 }
@@ -38,10 +39,35 @@ export default function Marketplace() {
   const [boneFilter, setBoneFilter] = useState('')
   const [waterFilter, setWaterFilter] = useState('')
   const [sortBy, setSortBy] = useState('relevance')
+  // RF10: localização, faixa de preço e peixe para sushi
+  const [cityFilter, setCityFilter] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [sushiOnly, setSushiOnly] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [nearMe, setNearMe] = useState(false)
 
   const canUseNearMe = Boolean(user?.cidade && user?.uf)
+
+  // RF05: a mesma busca também encontra vendedores pelo nome.
+  const [sellerMatches, setSellerMatches] = useState([])
+  useEffect(() => {
+    const term = search.trim()
+    if (term.length < 2) {
+      setSellerMatches([])
+      return undefined
+    }
+    let active = true
+    const timer = window.setTimeout(() => {
+      listSellers({ search: term, limit: 4 })
+        .then(list => active && setSellerMatches(list))
+        .catch(() => active && setSellerMatches([]))
+    }, 300)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [search])
 
   useEffect(() => {
     let active = true
@@ -81,6 +107,13 @@ export default function Marketplace() {
     [products]
   )
 
+  const cities = useMemo(
+    () =>
+      [...new Set(products.map(product => product.seller_location).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [products]
+  )
+
   const filtered = useMemo(
     () =>
       [...products]
@@ -88,6 +121,11 @@ export default function Marketplace() {
           if (speciesFilter && product.species !== speciesFilter) return false
           if (boneFilter && String(product.has_bones) !== boneFilter) return false
           if (waterFilter && product.water_type !== waterFilter) return false
+          if (cityFilter && product.seller_location !== cityFilter) return false
+          if (sushiOnly && !product.for_sushi) return false
+          const value = Number(product.effective_price ?? product.price)
+          if (minPrice !== '' && value < Number(minPrice)) return false
+          if (maxPrice !== '' && value > Number(maxPrice)) return false
           return true
         })
         .sort((a, b) => {
@@ -95,10 +133,11 @@ export default function Marketplace() {
           if (sortBy === 'price_asc') return price(a) - price(b)
           if (sortBy === 'price_desc') return price(b) - price(a)
           if (sortBy === 'newest') return b.id - a.id
+          if (sortBy === 'oldest') return a.id - b.id
           // relevance: mantém exatamente a ordem calculada pelo backend.
           return 0
         }),
-    [products, speciesFilter, boneFilter, waterFilter, sortBy]
+    [products, speciesFilter, boneFilter, waterFilter, sortBy, cityFilter, sushiOnly, minPrice, maxPrice]
   )
 
   const clear = () => {
@@ -108,6 +147,10 @@ export default function Marketplace() {
     setWaterFilter('')
     setSortBy('relevance')
     setNearMe(false)
+    setCityFilter('')
+    setMinPrice('')
+    setMaxPrice('')
+    setSushiOnly(false)
   }
 
   const activeFilters = [
@@ -122,11 +165,18 @@ export default function Marketplace() {
       label: waterFilter === 'doce' ? 'Água doce' : 'Água salgada',
       clear: () => setWaterFilter(''),
     },
+    cityFilter && { key: 'city', label: cityFilter, clear: () => setCityFilter('') },
+    sushiOnly && { key: 'sushi', label: 'Para sushi', clear: () => setSushiOnly(false) },
+    (minPrice !== '' || maxPrice !== '') && {
+      key: 'price',
+      label: `Preço ${minPrice !== '' ? `de R$ ${minPrice}` : ''}${maxPrice !== '' ? ` até R$ ${maxPrice}` : ''}`.trim(),
+      clear: () => { setMinPrice(''); setMaxPrice('') },
+    },
     sortBy !== 'relevance' && { key: 'sort', label: SORT_LABEL[sortBy], clear: () => setSortBy('relevance') },
     nearMe && { key: 'near', label: 'Perto de mim', clear: () => setNearMe(false) },
   ].filter(Boolean)
 
-  const panelCount = [boneFilter, waterFilter, sortBy !== 'relevance'].filter(Boolean).length
+  const panelCount = [boneFilter, waterFilter, sortBy !== 'relevance', cityFilter, sushiOnly, minPrice !== '' || maxPrice !== ''].filter(Boolean).length
   const hasFilters = Boolean(search || activeFilters.length)
 
   const toggleNearMe = () => {
@@ -264,6 +314,7 @@ export default function Marketplace() {
             >
               <option value="relevance">Mais relevantes</option>
               <option value="newest">Mais recentes</option>
+              <option value="oldest">Menos recentes</option>
               <option value="price_asc">Menor preço</option>
               <option value="price_desc">Maior preço</option>
             </Select>
@@ -271,7 +322,77 @@ export default function Marketplace() {
               <p className="mt-1.5 text-sm text-gray-500">Desative “Perto de mim” para mudar a ordem.</p>
             )}
           </div>
+
+          <div>
+            <label htmlFor="filtro-cidade" className={fieldLabel}>Localização do vendedor</label>
+            <Select id="filtro-cidade" value={cityFilter} onChange={event => setCityFilter(event.target.value)}>
+              <option value="">Todas as cidades</option>
+              {cities.map(city => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </Select>
+          </div>
+
+          <fieldset>
+            <legend className={fieldLabel}>Faixa de preço (R$)</legend>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                aria-label="Preço mínimo"
+                placeholder="Mínimo"
+                value={minPrice}
+                onChange={event => setMinPrice(event.target.value)}
+                className="input-base w-full"
+              />
+              <span className="text-gray-500" aria-hidden="true">até</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                aria-label="Preço máximo"
+                placeholder="Máximo"
+                value={maxPrice}
+                onChange={event => setMaxPrice(event.target.value)}
+                className="input-base w-full"
+              />
+            </div>
+          </fieldset>
+
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 self-end rounded-xl border border-gray-200 px-4">
+            <input
+              type="checkbox"
+              checked={sushiOnly}
+              onChange={event => setSushiOnly(event.target.checked)}
+              className="h-5 w-5 accent-[#0D1273]"
+            />
+            <span className="text-[0.9375rem] font-medium text-gray-700">Só peixe para sushi</span>
+          </label>
         </div>
+      )}
+
+      {sellerMatches.length > 0 && (
+        <section aria-labelledby="vendedores-encontrados" className="mt-5 rounded-2xl border border-gray-200 bg-white p-4">
+          <h2 id="vendedores-encontrados" className="text-[0.9375rem] font-semibold text-brand">
+            Vendedores encontrados
+          </h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {sellerMatches.map(seller => (
+              <li key={seller.id}>
+                <Link
+                  to={`/sellers/${seller.id}`}
+                  className="quex-press inline-flex min-h-11 items-center gap-2 rounded-full border border-gray-300 px-4 text-[0.9375rem] font-medium text-brand"
+                >
+                  {seller.name}
+                  {seller.localizacao && <span className="text-sm font-normal text-gray-500">· {seller.localizacao}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {species.length > 1 && (

@@ -153,6 +153,7 @@ function mapProduct(
     has_bones: Boolean(
       row.tem_espinha
     ),
+    for_sushi: Boolean(row.para_sushi),
     water_type:
       row.tipo_agua || 'doce',
   }
@@ -204,9 +205,21 @@ async function decorateProducts(rows) {
       ])
     )
 
+  const productIds = rows
+    .map(row => Number(row.id))
+    .filter(Boolean)
+  const sushiRows = productIds.length
+    ? await supabaseRequest(
+        `/produto?select=id,para_sushi&id=in.(${productIds.join(',')})`
+      ).catch(() => [])
+    : []
+  const sushiMap = new Map(
+    (sushiRows || []).map(item => [Number(item.id), Boolean(item.para_sushi)])
+  )
+
   return rows.map(row =>
     mapProduct(
-      row,
+      { ...row, para_sushi: row.para_sushi ?? sushiMap.get(Number(row.id)) },
       sellerMap.get(
         Number(row.vendedor_id)
       ),
@@ -215,6 +228,21 @@ async function decorateProducts(rows) {
       )
     )
   )
+}
+
+// RF10: "próprio para sushi" depende da migration modulo16. Enquanto ela não
+// for aplicada, grava o produto sem esse campo em vez de falhar.
+async function withoutMissingSushi(fn, table, ...args) {
+  try {
+    return await fn(table, ...args)
+  } catch (error) {
+    const payload = args[args.length - 1]
+    if (!String(error?.message || '').includes('para_sushi') || !payload || !('para_sushi' in payload)) {
+      throw error
+    }
+    const { para_sushi: _ignored, ...rest } = payload
+    return fn(table, ...args.slice(0, -1), rest)
+  }
 }
 
 async function sellerExists(userId) {
@@ -634,9 +662,8 @@ export default async function handler(
       }
 
       const row =
-        await insertOne(
-          'produto',
-          {
+        await withoutMissingSushi(insertOne, 'produto', {
+            para_sushi: Boolean(body.for_sushi),
             vendedor_id:
               Number(user.id),
             nome: name,
@@ -823,6 +850,10 @@ export default async function handler(
           Boolean(body.active)
       }
 
+      if (body.for_sushi !== undefined) {
+        payload.para_sushi = Boolean(body.for_sushi)
+      }
+
       if (
         body.has_bones !==
         undefined
@@ -946,7 +977,8 @@ export default async function handler(
       }
 
       const row =
-        await updateOne(
+        await withoutMissingSushi(
+          updateOne,
           'produto',
           `id=eq.${encodeURIComponent(id)}&vendedor_id=eq.${encodeURIComponent(user.id)}`,
           payload

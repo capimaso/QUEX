@@ -40,6 +40,7 @@ const EMPTY = {
   unit: 'kg',
   active: true,
   has_bones: false,
+  for_sushi: false,
   water_type: 'doce',
   promotion_enabled: false,
   promotional_price: '',
@@ -174,6 +175,8 @@ export default function ProductForm() {
             product.active,
           has_bones:
             product.has_bones,
+          for_sushi:
+            Boolean(product.for_sushi),
           water_type:
             product.water_type ||
             'doce',
@@ -597,6 +600,19 @@ export default function ProductForm() {
             </div>
           )}
         </section>
+
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-4 py-3">
+          <input
+            type="checkbox"
+            checked={Boolean(form.for_sushi)}
+            onChange={event => set('for_sushi', event.target.checked)}
+            className="h-5 w-5 accent-[#0D1273]"
+          />
+          <span>
+            <span className="block text-[0.9375rem] font-medium text-brand">Próprio para sushi</span>
+            <span className="block text-sm text-gray-500">Marque só se o pescado pode ser consumido cru com segurança.</span>
+          </span>
+        </label>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

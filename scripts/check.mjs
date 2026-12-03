@@ -10,7 +10,9 @@ const files = [
   'src/pages/seller/ProductForm.jsx','src/pages/seller/SellerDashboard.jsx',
   'src/lib/payment.js','src/components/SellerPaymentPanel.jsx','src/pages/CheckoutModule11.jsx',
   'src/pages/OrderDetailModule13.jsx','src/pages/seller/SellerDashboardModule13.jsx','src/api/commerce.js',
-  'api/orders.js','api/_lib/payment/MockPaymentProvider.js'
+  'api/orders.js','api/_lib/payment/MockPaymentProvider.js',
+  'src/components/SellerWeatherCard.jsx','src/components/AudioRecorderButton.jsx','src/pages/ChatPage.jsx','src/pages/Marketplace.jsx',
+  'api/support.js','api/products.js','api/_lib/weather.js','api/_lib/chatAudio.js'
 ]
 
 let errors = 0
