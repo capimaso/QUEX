@@ -6,6 +6,7 @@ import React, {
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Fish,
+  MapPin,
   MapPinned,
   Search,
   SlidersHorizontal,
@@ -17,6 +18,7 @@ import {
   InputWithIcon,
   Select,
 } from '@/components/ui'
+import Avatar from '@/components/Avatar'
 import { listProducts, listSellers } from '@/api/data'
 import { useAuth } from '@/lib/AuthContext'
 
@@ -25,6 +27,7 @@ const SORT_LABEL = {
   oldest: 'Menos recentes',
   price_asc: 'Menor preço',
   price_desc: 'Maior preço',
+  distance: 'Mais perto',
 }
 
 export default function Marketplace() {
@@ -44,24 +47,46 @@ export default function Marketplace() {
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [sushiOnly, setSushiOnly] = useState(false)
+  const [maxDistance, setMaxDistance] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [nearMe, setNearMe] = useState(false)
 
   const canUseNearMe = Boolean(user?.cidade && user?.uf)
+  // RF10: a distância só vale quando o endereço do comprador tem coordenadas.
+  const canUseDistance =
+    Number.isFinite(Number(user?.lat)) &&
+    Number.isFinite(Number(user?.lng)) &&
+    user?.lat !== null &&
+    user?.lng !== null
+  const priceRangeInvalid =
+    minPrice !== '' &&
+    maxPrice !== '' &&
+    Number(minPrice) > Number(maxPrice)
 
   // RF05: a mesma busca também encontra vendedores pelo nome.
   const [sellerMatches, setSellerMatches] = useState([])
+  const [sellerState, setSellerState] = useState('idle')
   useEffect(() => {
     const term = search.trim()
     if (term.length < 2) {
       setSellerMatches([])
+      setSellerState('idle')
       return undefined
     }
     let active = true
+    setSellerState('loading')
     const timer = window.setTimeout(() => {
       listSellers({ search: term, limit: 4 })
-        .then(list => active && setSellerMatches(list))
-        .catch(() => active && setSellerMatches([]))
+        .then(list => {
+          if (!active) return
+          setSellerMatches(list)
+          setSellerState('done')
+        })
+        .catch(() => {
+          if (!active) return
+          setSellerMatches([])
+          setSellerState('error')
+        })
     }, 300)
     return () => {
       active = false
@@ -124,8 +149,14 @@ export default function Marketplace() {
           if (cityFilter && product.seller_location !== cityFilter) return false
           if (sushiOnly && !product.for_sushi) return false
           const value = Number(product.effective_price ?? product.price)
-          if (minPrice !== '' && value < Number(minPrice)) return false
-          if (maxPrice !== '' && value > Number(maxPrice)) return false
+          if (!priceRangeInvalid) {
+            if (minPrice !== '' && value < Number(minPrice)) return false
+            if (maxPrice !== '' && value > Number(maxPrice)) return false
+          }
+          if (maxDistance && canUseDistance) {
+            if (product.distance_km == null) return false
+            if (Number(product.distance_km) > Number(maxDistance)) return false
+          }
           return true
         })
         .sort((a, b) => {
@@ -134,10 +165,14 @@ export default function Marketplace() {
           if (sortBy === 'price_desc') return price(b) - price(a)
           if (sortBy === 'newest') return b.id - a.id
           if (sortBy === 'oldest') return a.id - b.id
+          if (sortBy === 'distance') {
+            const km = item => (item.distance_km == null ? Infinity : Number(item.distance_km))
+            return km(a) - km(b)
+          }
           // relevance: mantém exatamente a ordem calculada pelo backend.
           return 0
         }),
-    [products, speciesFilter, boneFilter, waterFilter, sortBy, cityFilter, sushiOnly, minPrice, maxPrice]
+    [products, speciesFilter, boneFilter, waterFilter, sortBy, cityFilter, sushiOnly, minPrice, maxPrice, priceRangeInvalid, maxDistance, canUseDistance]
   )
 
   const clear = () => {
@@ -151,6 +186,7 @@ export default function Marketplace() {
     setMinPrice('')
     setMaxPrice('')
     setSushiOnly(false)
+    setMaxDistance('')
   }
 
   const activeFilters = [
@@ -167,6 +203,11 @@ export default function Marketplace() {
     },
     cityFilter && { key: 'city', label: cityFilter, clear: () => setCityFilter('') },
     sushiOnly && { key: 'sushi', label: 'Para sushi', clear: () => setSushiOnly(false) },
+    maxDistance && canUseDistance && {
+      key: 'distance',
+      label: `Até ${maxDistance} km`,
+      clear: () => setMaxDistance(''),
+    },
     (minPrice !== '' || maxPrice !== '') && {
       key: 'price',
       label: `Preço ${minPrice !== '' ? `de R$ ${minPrice}` : ''}${maxPrice !== '' ? ` até R$ ${maxPrice}` : ''}`.trim(),
@@ -176,7 +217,7 @@ export default function Marketplace() {
     nearMe && { key: 'near', label: 'Perto de mim', clear: () => setNearMe(false) },
   ].filter(Boolean)
 
-  const panelCount = [boneFilter, waterFilter, sortBy !== 'relevance', cityFilter, sushiOnly, minPrice !== '' || maxPrice !== ''].filter(Boolean).length
+  const panelCount = [boneFilter, waterFilter, sortBy !== 'relevance', cityFilter, sushiOnly, minPrice !== '' || maxPrice !== '', maxDistance && canUseDistance].filter(Boolean).length
   const hasFilters = Boolean(search || activeFilters.length)
 
   const toggleNearMe = () => {
@@ -317,6 +358,7 @@ export default function Marketplace() {
               <option value="oldest">Menos recentes</option>
               <option value="price_asc">Menor preço</option>
               <option value="price_desc">Maior preço</option>
+              {canUseDistance && <option value="distance">Mais perto</option>}
             </Select>
             {nearMe && (
               <p className="mt-1.5 text-sm text-gray-500">Desative “Perto de mim” para mudar a ordem.</p>
@@ -331,6 +373,40 @@ export default function Marketplace() {
                 <option key={city} value={city}>{city}</option>
               ))}
             </Select>
+          </div>
+
+          <div>
+            <label htmlFor="filtro-distancia" className={fieldLabel}>Distância até o vendedor</label>
+            <Select
+              id="filtro-distancia"
+              value={canUseDistance ? maxDistance : ''}
+              onChange={event => setMaxDistance(event.target.value)}
+              disabled={!canUseDistance}
+              aria-describedby={canUseDistance ? undefined : 'ajuda-distancia'}
+            >
+              <option value="">Qualquer distância</option>
+              <option value="5">Até 5 km</option>
+              <option value="10">Até 10 km</option>
+              <option value="25">Até 25 km</option>
+              <option value="50">Até 50 km</option>
+              <option value="100">Até 100 km</option>
+            </Select>
+            {!canUseDistance && (
+              <p id="ajuda-distancia" className="mt-1.5 text-sm text-gray-500">
+                {user ? (
+                  <>
+                    Salve seu endereço completo no{' '}
+                    <Link to="/profile" className="font-medium text-brand underline">seu perfil</Link>{' '}
+                    para filtrar por distância.
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="font-medium text-brand underline">Entre</Link>{' '}
+                    e salve seu endereço para filtrar por distância.
+                  </>
+                )}
+              </p>
+            )}
           </div>
 
           <fieldset>
@@ -360,6 +436,11 @@ export default function Marketplace() {
                 className="input-base w-full"
               />
             </div>
+            {priceRangeInvalid && (
+              <p className="mt-1.5 text-sm font-medium text-red-700" role="alert">
+                O preço mínimo não pode ser maior que o máximo.
+              </p>
+            )}
           </fieldset>
 
           <label className="flex min-h-12 cursor-pointer items-center gap-3 self-end rounded-xl border border-gray-200 px-4">
@@ -374,20 +455,45 @@ export default function Marketplace() {
         </div>
       )}
 
-      {sellerMatches.length > 0 && (
+      {sellerState === 'loading' && (
+        <p className="mt-5 text-sm text-gray-500" aria-live="polite">
+          Procurando vendedores…
+        </p>
+      )}
+
+      {sellerState === 'error' && (
+        <p className="mt-5 text-sm text-gray-600" role="status">
+          Não conseguimos buscar vendedores agora. Os produtos continuam aparecendo abaixo.
+        </p>
+      )}
+
+      {sellerState === 'done' && sellerMatches.length > 0 && (
         <section aria-labelledby="vendedores-encontrados" className="mt-5 rounded-2xl border border-gray-200 bg-white p-4">
           <h2 id="vendedores-encontrados" className="text-[0.9375rem] font-semibold text-brand">
             Vendedores encontrados
           </h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {sellerMatches.map(seller => (
               <li key={seller.id}>
                 <Link
                   to={`/sellers/${seller.id}`}
-                  className="quex-press inline-flex min-h-11 items-center gap-2 rounded-full border border-gray-300 px-4 text-[0.9375rem] font-medium text-brand"
+                  className="quex-press flex min-h-14 items-center gap-3 rounded-xl border border-gray-200 px-3 py-2 hover:border-navy-300"
                 >
-                  {seller.name}
-                  {seller.localizacao && <span className="text-sm font-normal text-gray-500">· {seller.localizacao}</span>}
+                  <Avatar src={seller.foto_url} name={seller.name} size={44} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[0.9375rem] font-semibold text-brand">
+                      {seller.name}
+                    </span>
+                    {seller.responsible && (
+                      <span className="block truncate text-sm text-gray-600">
+                        Vendedor: {seller.responsible}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1 truncate text-sm text-gray-500">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {seller.localizacao || 'Cidade não informada'}
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}

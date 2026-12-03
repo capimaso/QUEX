@@ -42,6 +42,14 @@ const statusLabels = {
   cancelado: 'Cancelado',
 }
 
+// RF01.1.5: etapas em que o vendedor ainda pode cancelar a parte dele.
+// Com pagamento pendente o caminho é rejeitar o pagamento (RF01.1.8).
+const SELLER_CANCELLABLE = [
+  'pago',
+  'em_preparo',
+  'pronto',
+]
+
 const round2 = value =>
   Math.round((Number(value) + Number.EPSILON) * 100) / 100
 
@@ -513,7 +521,12 @@ async function recalculateAggregateOrderStatus(orderId) {
     `/entrega?select=status&pedido_id=eq.${encodeURIComponent(orderId)}`
   )
 
-  const statuses = (deliveries || []).map(row => row.status)
+  const allStatuses = (deliveries || []).map(row => row.status)
+
+  if (!allStatuses.length) return null
+
+  // RF01.1.5: a parte cancelada por um vendedor não segura o pedido.
+  const statuses = allStatuses.filter(status => status !== 'cancelado')
 
   if (!statuses.length) return null
 
@@ -1364,6 +1377,77 @@ async function mockConfirm(req, res) {
 }
 
 // RF01.1.8 e RF07: o vendedor do pedido decide um pagamento pendente.
+// RF01.1.5: o vendedor cancela a parte dele de um pedido que ainda não saiu.
+// O motivo é obrigatório e vai para o comprador na notificação.
+async function sellerCancelOrder(req, res) {
+  const seller = await requireSeller(req, res)
+  if (!seller) return
+
+  if (req.method !== 'POST') {
+    return methodNotAllowed(res, ['POST'])
+  }
+
+  const body = readBody(req)
+  const orderId = Number(body.pedido_id)
+  const reason = clean(body.motivo ?? body.reason)
+
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return badRequest(res, 'Pedido inválido.')
+  }
+
+  if (!reason) {
+    return badRequest(res, 'Informe o motivo do cancelamento.')
+  }
+
+  if (reason.length > 500) {
+    return badRequest(res, 'O motivo pode ter no máximo 500 caracteres.')
+  }
+
+  const delivery = await selectOne(
+    'entrega',
+    `pedido_id=eq.${encodeURIComponent(orderId)}&vendedor_id=eq.${encodeURIComponent(seller.id)}`
+  )
+
+  if (!delivery) {
+    return forbidden(res, 'Este pedido não pertence à sua loja.')
+  }
+
+  if (delivery.status === 'cancelado') {
+    return badRequest(res, 'Este pedido já foi cancelado.')
+  }
+
+  if (delivery.status === 'aguardando_pagamento') {
+    return badRequest(
+      res,
+      'Com o pagamento pendente, rejeite o pagamento em vez de cancelar.'
+    )
+  }
+
+  if (!SELLER_CANCELLABLE.includes(delivery.status)) {
+    return badRequest(
+      res,
+      'Só é possível cancelar pedidos que ainda não foram enviados ou entregues.'
+    )
+  }
+
+  await supabaseRpc('cancelar_pedido_vendedor', {
+    p_pedido_id: orderId,
+    p_vendedor_id: Number(seller.id),
+    p_motivo: reason,
+  })
+
+  const freshOrder = await selectOne(
+    'pedido',
+    `id=eq.${encodeURIComponent(orderId)}`
+  )
+
+  const enriched = await buildOrders([freshOrder], seller)
+
+  return ok(res, {
+    order: enriched[0],
+  })
+}
+
 // action 'reject': rejeita (com motivo opcional) e cancela o pedido.
 // action 'confirm_cash': confirma que recebeu o pagamento em dinheiro.
 async function sellerPaymentDecision(req, res, action) {
@@ -1560,6 +1644,10 @@ export default async function handler(req, res) {
 
     if (resource === 'payment_confirm_cash') {
       return sellerPaymentDecision(req, res, 'confirm_cash')
+    }
+
+    if (resource === 'seller_cancel') {
+      return sellerCancelOrder(req, res)
     }
 
     if (resource === 'admin_config') {

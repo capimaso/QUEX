@@ -104,6 +104,10 @@
       "destination": "/api/orders?resource=payment_reject"
     },
     {
+      "source": "/api/seller/orders/cancel",
+      "destination": "/api/orders?resource=seller_cancel"
+    },
+    {
       "source": "/api/payment/confirm-cash",
       "destination": "/api/orders?resource=payment_confirm_cash"
     },

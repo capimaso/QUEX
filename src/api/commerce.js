@@ -80,6 +80,19 @@ export async function rejectPayment({ orderId, reason = '' }) {
   return data.order
 }
 
+// RF01.1.5: o vendedor cancela a parte dele de um pedido aberto.
+export async function cancelSellerOrder({ orderId, reason }) {
+  const data = await apiRequest('/api/seller/orders/cancel', {
+    method: 'POST',
+    body: JSON.stringify({
+      pedido_id: Number(orderId),
+      motivo: String(reason || '').trim(),
+    }),
+  })
+
+  return data.order
+}
+
 // RF07: o vendedor confirma que recebeu o pagamento em dinheiro.
 export async function confirmCashPayment({ orderId }) {
   const data = await apiRequest('/api/payment/confirm-cash', {

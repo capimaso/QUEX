@@ -103,7 +103,10 @@ export default function ProductCard({
           {product.seller_location && (
             <p className="mt-0.5 hidden min-w-0 items-center gap-1.5 text-sm text-gray-500 sm:flex">
               <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-              <span className="truncate">{product.seller_location}</span>
+              <span className="truncate">
+                {product.seller_location}
+                {product.distance_km != null && ` · até ${product.distance_km} km`}
+              </span>
             </p>
           )}
         </div>
