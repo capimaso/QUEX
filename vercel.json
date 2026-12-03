@@ -2,6 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "quex-capimaso.vercel.app" }],
+      "destination": "https://quexpescados.com.br/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/notifications/read-all",
