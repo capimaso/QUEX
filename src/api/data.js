@@ -95,6 +95,8 @@ export async function saveProduct(
     photos: form.photos || [],
     has_bones:
       Boolean(form.has_bones),
+    for_sushi:
+      Boolean(form.for_sushi),
     water_type:
       form.water_type,
     promotion_enabled:

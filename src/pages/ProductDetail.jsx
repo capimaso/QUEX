@@ -136,7 +136,8 @@ export default function ProductDetail({ aside = null }) {
   const traits = [
     product.has_bones ? 'Com espinha' : 'Sem espinha',
     product.water_type === 'salgada' ? 'Água salgada' : 'Água doce',
-  ]
+    product.for_sushi && 'Para sushi',
+  ].filter(Boolean)
   const images = product.images?.length
     ? product.images
     : realProductImage(product)

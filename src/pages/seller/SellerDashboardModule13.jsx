@@ -38,12 +38,54 @@ import LoadingFish from '@/components/LoadingFish'
 import OrderStatusBadge from '@/components/OrderStatusBadge'
 import OrderReviewAction from '@/components/OrderReviewAction'
 import SellerPaymentPanel from '@/components/SellerPaymentPanel'
+import SellerWeatherCard from '@/components/SellerWeatherCard'
 import {
   Button,
   Input,
   Label,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import { paymentStatus } from '@/lib/payment'
+
+const CLOSED = ['entregue', 'cancelado']
+
+function OrdersToolbar({ view, onView, payFilter, onPayFilter, count }) {
+  const tab = active =>
+    `quex-press min-h-11 rounded-lg px-4 text-[0.9375rem] ${
+      active ? 'bg-surface font-semibold text-brand shadow-sm' : 'text-gray-600'
+    }`
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="inline-flex w-fit gap-1 rounded-xl bg-gray-100 p-1" role="group" aria-label="Quais pedidos mostrar">
+        <button type="button" aria-pressed={view === 'abertos'} onClick={() => onView('abertos')} className={tab(view === 'abertos')}>
+          Abertos
+        </button>
+        <button type="button" aria-pressed={view === 'todos'} onClick={() => onView('todos')} className={tab(view === 'todos')}>
+          Todos
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <label htmlFor="filtro-pagamento" className="text-[0.9375rem] font-medium text-gray-700">
+          Pagamento
+        </label>
+        <select
+          id="filtro-pagamento"
+          value={payFilter}
+          onChange={event => onPayFilter(event.target.value)}
+          className="input-base w-auto min-w-40"
+        >
+          <option value="">Todos</option>
+          <option value="pendente">Pendente</option>
+          <option value="aprovado">Validado</option>
+          <option value="rejeitado">Rejeitado</option>
+        </select>
+        <span className="text-sm text-gray-500" aria-live="polite">{count} pedido(s)</span>
+      </div>
+    </div>
+  )
+}
 
 const money = value =>
   Number(value || 0).toLocaleString('pt-BR', {
@@ -153,7 +195,9 @@ function OrderModal({
       toast.success(
         nextStatus === 'entregue'
           ? 'Pedido marcado como Entregue. O saldo entrou em escrow por 24h.'
-          : 'Status do pedido atualizado.'
+          : nextStatus === 'pronto'
+            ? 'Pedido marcado como pronto.'
+            : 'Status do pedido atualizado.'
       )
     } catch (error) {
       console.error(
@@ -306,7 +350,16 @@ function OrderModal({
               onUpdated={onUpdated}
             />
 
-            {sellerStatus === 'em_preparo' &&
+            {sellerStatus === 'em_preparo' && (
+              <Button
+                onClick={() => update('pronto')}
+                disabled={saving}
+              >
+                Marcar como pronto
+              </Button>
+            )}
+
+            {sellerStatus === 'pronto' &&
               delivery?.type === 'entrega' && (
                 <Button
                   onClick={() => setShippingOpen(true)}
@@ -317,7 +370,7 @@ function OrderModal({
                 </Button>
               )}
 
-            {sellerStatus === 'em_preparo' &&
+            {sellerStatus === 'pronto' &&
               delivery?.type === 'retirada' && (
                 <Button
                   onClick={() => {
@@ -385,6 +438,8 @@ export default function SellerDashboardModule13() {
   const [warnings, setWarnings] = useState([])
   const [tab, setTab] = useState('products')
   const [selectedOrder, setSelectedOrder] = useState(null)
+  const [orderView, setOrderView] = useState('abertos')
+  const [payFilter, setPayFilter] = useState('')
 
   /*
     BUG 3 — causa raiz:
@@ -565,6 +620,31 @@ export default function SellerDashboardModule13() {
     }
   }
 
+  // RF01.1 / RF01.1.2 / RF01.1.3 / RF01.1.10
+  // Cálculo simples (sem hook): fica depois dos retornos condicionais.
+  const { visibleOrders, queuePosition } = (() => {
+    const isOpen = order =>
+      !CLOSED.includes(order.seller_status || order.status)
+    const acceptedAt = order =>
+      new Date(order.payment?.approved_at || order.created_at || 0).getTime()
+
+    const queue = orders
+      .filter(order => isOpen(order) && order.payment?.status === 'aprovado')
+      .sort((a, b) => acceptedAt(a) - acceptedAt(b))
+    const position = new Map(queue.map((order, i) => [order.id, i + 1]))
+
+    let list = orderView === 'abertos' ? orders.filter(isOpen) : [...orders]
+    if (payFilter) list = list.filter(order => (order.payment?.status || '') === payFilter)
+
+    list.sort((a, b) =>
+      orderView === 'abertos'
+        ? acceptedAt(a) - acceptedAt(b)
+        : new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    )
+
+    return { visibleOrders: list, queuePosition: position }
+  })()
+
   const replaceOrder = updated => {
     if (!updated?.id) return
 
@@ -637,6 +717,8 @@ export default function SellerDashboardModule13() {
             </div>
           </div>
         )}
+
+        <SellerWeatherCard />
 
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           {[
@@ -788,12 +870,22 @@ export default function SellerDashboardModule13() {
           </div>
         ) : (
           <div className="space-y-4">
-            {orders.length === 0 ? (
-              <div className="py-16 text-center text-gray-400">
-                Nenhum pedido recebido.
+            <OrdersToolbar
+              view={orderView}
+              onView={setOrderView}
+              payFilter={payFilter}
+              onPayFilter={setPayFilter}
+              count={visibleOrders.length}
+            />
+
+            {visibleOrders.length === 0 ? (
+              <div className="py-16 text-center text-gray-500">
+                {orders.length === 0
+                  ? 'Nenhum pedido recebido.'
+                  : 'Nenhum pedido com esses filtros.'}
               </div>
             ) : (
-              orders.map(order => (
+              visibleOrders.map(order => (
                 <button
                   key={order.id}
                   type="button"
@@ -813,9 +905,19 @@ export default function SellerDashboardModule13() {
                       </p>
                     </div>
 
-                    <OrderStatusBadge
-                      status={order.seller_status || order.status}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {queuePosition.has(order.id) && (
+                        <span className="rounded-full bg-navy-50 px-3 py-1 text-sm font-semibold text-brand">
+                          {queuePosition.get(order.id)}º na fila
+                        </span>
+                      )}
+                      <span className={`rounded-full px-3 py-1 text-sm font-medium ${paymentStatus(order.payment?.status).tone}`}>
+                        Pagamento: {paymentStatus(order.payment?.status).label}
+                      </span>
+                      <OrderStatusBadge
+                        status={order.seller_status || order.status}
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">

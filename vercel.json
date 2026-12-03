@@ -72,6 +72,10 @@
       "destination": "/api/orders?resource=freight_average"
     },
     {
+      "source": "/api/seller/weather",
+      "destination": "/api/orders?resource=seller_weather"
+    },
+    {
       "source": "/api/seller/profile",
       "destination": "/api/orders?resource=seller_profile"
     },

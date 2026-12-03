@@ -25,6 +25,7 @@ import {
   calculateShipping,
   validateCoordinates,
 } from './_lib/shipping.js'
+import { fishingWeather } from './_lib/weather.js'
 import MockPaymentProvider, {
   PAYMENT_METHODS,
 } from './_lib/payment/MockPaymentProvider.js'
@@ -34,6 +35,7 @@ const statusLabels = {
   pendente: 'Pendente',
   pago: 'Pago',
   em_preparo: 'Em preparo',
+  pronto: 'Pronto',
   enviado: 'Enviado',
   despachado: 'Enviado',
   entregue: 'Entregue',
@@ -526,6 +528,10 @@ async function recalculateAggregateOrderStatus(orderId) {
   ) {
     nextStatus = 'enviado'
   } else if (
+    statuses.some(status => status === 'pronto')
+  ) {
+    nextStatus = 'pronto'
+  } else if (
     statuses.some(status => status === 'em_preparo')
   ) {
     nextStatus = 'em_preparo'
@@ -570,9 +576,11 @@ async function updateSellerOrder(req, res, user) {
   const current = delivery.status
   const deliveryType = delivery.tipo_frete || 'entrega'
 
+  // RF01.1.5 / RF01.1.6: etapas em ordem, sem pular nenhuma.
   const allowed = {
     pago: ['em_preparo'],
-    em_preparo:
+    em_preparo: ['pronto'],
+    pronto:
       deliveryType === 'retirada'
         ? ['entregue']
         : ['enviado'],
@@ -1432,6 +1440,27 @@ async function sellerPaymentDecision(req, res, action) {
   })
 }
 
+// RF01.7: condições do tempo na localização do vendedor.
+async function sellerWeather(req, res) {
+  const seller = await requireSeller(req, res)
+  if (!seller) return
+
+  if (req.method !== 'GET') {
+    return methodNotAllowed(res, ['GET'])
+  }
+
+  if (seller.lat == null || seller.lng == null) {
+    return badRequest(
+      res,
+      'Seu endereço ainda não tem coordenadas. Abra Meu Perfil, confira o CEP e salve o endereço.'
+    )
+  }
+
+  const weather = await fishingWeather(seller.lat, seller.lng)
+  res.setHeader('Cache-Control', 'private, max-age=600')
+  return ok(res, { weather })
+}
+
 async function adminConfig(req, res) {
   const actor = await resolveAdmin(req)
 
@@ -1519,6 +1548,10 @@ export default async function handler(req, res) {
 
     if (resource === 'mock_confirm') {
       return mockConfirm(req, res)
+    }
+
+    if (resource === 'seller_weather') {
+      return sellerWeather(req, res)
     }
 
     if (resource === 'payment_reject') {

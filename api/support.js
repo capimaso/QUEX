@@ -23,6 +23,12 @@ import {
   antiContact,
   CONTACT_WARNING,
 } from './_lib/antiContact.js'
+import {
+  CHAT_TTL_HOURS,
+  parseAudio,
+  signedAudioUrl,
+  uploadChatAudio,
+} from './_lib/chatAudio.js'
 
 const TICKET_REASONS = new Set([
   'problema_pedido',
@@ -583,6 +589,30 @@ async function mapChats(rows, user) {
     (orders || []).map(row => [Number(row.id), row])
   )
 
+  // RF01.4: a conversa é identificada pelo cliente e pelo produto.
+  const orderIds = [...new Set(rows.map(row => Number(row.pedido_id)))]
+  const items = orderIds.length
+    ? await supabaseRequest(
+        `/pedido_item?select=pedido_id,produto_id&pedido_id=in.(${orderIds.join(',')})&order=id.asc`
+      ).catch(() => [])
+    : []
+  const productIds = [...new Set((items || []).map(item => Number(item.produto_id)))]
+  const productRows = productIds.length
+    ? await supabaseRequest(
+        `/produto?select=id,nome,vendedor_id&id=in.(${productIds.join(',')})`
+      ).catch(() => [])
+    : []
+  const productById = new Map((productRows || []).map(row => [Number(row.id), row]))
+  const productNameFor = (orderId, sellerId) => {
+    const names = (items || [])
+      .filter(item => Number(item.pedido_id) === orderId)
+      .map(item => productById.get(Number(item.produto_id)))
+      .filter(product => product && Number(product.vendedor_id) === sellerId)
+      .map(product => product.nome)
+    if (!names.length) return ''
+    return names.length > 1 ? `${names[0]} e mais ${names.length - 1}` : names[0]
+  }
+
   return rows.map(row => {
     const buyerViewing =
       Number(user.id) === Number(row.comprador_id)
@@ -608,6 +638,9 @@ async function mapChats(rows, user) {
         ? shop?.comercial || counterpart?.nome || 'Vendedor'
         : counterpart?.nome || 'Comprador',
       counterpart_role: buyerViewing ? 'seller' : 'buyer',
+      produto_nome: productNameFor(Number(row.pedido_id), Number(row.vendedor_id)),
+      buyer_name: buyerViewing ? user.nome || 'Comprador' : counterpart?.nome || 'Comprador',
+      ttl_hours: CHAT_TTL_HOURS,
     }
   })
 }
@@ -660,7 +693,15 @@ async function getChatMessages(req, res) {
   }
 
   const messages = await supabaseRequest(
-    `/mensagem_chat?select=id,chat_id,remetente_id,mensagem,data_envio,lida&chat_id=eq.${encodeURIComponent(chatId)}&bloqueada=eq.false&removida_em=is.null&order=data_envio.asc`
+    `/mensagem_chat?select=*&chat_id=eq.${encodeURIComponent(chatId)}&bloqueada=eq.false&removida_em=is.null&data_envio=gte.${encodeURIComponent(new Date(Date.now() - CHAT_TTL_HOURS * 3600 * 1000).toISOString())}&order=data_envio.asc`
+  )
+
+  const audioUrls = new Map(
+    await Promise.all(
+      (messages || [])
+        .filter(row => row.audio_path)
+        .map(async row => [Number(row.id), await signedAudioUrl(row.audio_path)])
+    )
   )
 
   const senderIds = [
@@ -697,6 +738,8 @@ async function getChatMessages(req, res) {
       remetente_nome:
         senderMap.get(Number(row.remetente_id))?.nome || 'Usuário',
       mensagem: row.mensagem,
+      audio_url: audioUrls.get(Number(row.id)) || '',
+      audio_duracao: row.audio_duracao == null ? null : Number(row.audio_duracao),
       data_envio: row.data_envio,
       lida:
         Number(row.remetente_id) === Number(user.id)
@@ -716,6 +759,39 @@ async function sendChatMessage(req, res) {
 
   if (!Number.isInteger(chatId) || chatId <= 0) {
     return badRequest(res, 'Chat inválido.')
+  }
+
+  const audio = parseAudio(body)
+
+  if (audio) {
+    const audioChat = await getChatForParticipant(user, chatId)
+
+    if (!audioChat) {
+      return forbidden(res, 'Você não participa deste chat.')
+    }
+
+    const duration = Math.max(1, Math.min(60, Math.round(Number(body.audio_duration) || 1)))
+    const path = await uploadChatAudio(chatId, audio)
+    const audioRow = await insertOne('mensagem_chat', {
+      chat_id: chatId,
+      remetente_id: Number(user.id),
+      mensagem: 'Mensagem de áudio',
+      audio_path: path,
+      audio_duracao: duration,
+      lida: false,
+      bloqueada: false,
+    })
+
+    return created(res, {
+      message: {
+        id: Number(audioRow.id),
+        chat_id: chatId,
+        remetente_id: Number(user.id),
+        mensagem: audioRow.mensagem,
+        data_envio: audioRow.data_envio,
+        lida: false,
+      },
+    })
   }
 
   if (message.length < 1 || message.length > 2000) {
