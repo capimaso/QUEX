@@ -66,13 +66,18 @@ export default function ChatPage() {
       setChat(data.chat || null)
       // O link assinado do áudio muda a cada busca; manter o anterior evita
       // que o player recarregue (e corte o áudio) a cada atualização.
+      // O link vale 1 hora: renova só depois de 45 minutos.
       setMessages(current => {
-        const previous = new Map(current.map(item => [item.id, item.audio_url]))
-        return (data.messages || []).map(item =>
-          item.audio_url && previous.get(item.id)
-            ? { ...item, audio_url: previous.get(item.id) }
-            : item
-        )
+        const now = Date.now()
+        const previous = new Map(current.map(item => [item.id, item]))
+        return (data.messages || []).map(item => {
+          const old = previous.get(item.id)
+          if (!item.audio_url) return item
+          if (old?.audio_url && now - (old.audio_fetched_at || 0) < 45 * 60 * 1000) {
+            return { ...item, audio_url: old.audio_url, audio_fetched_at: old.audio_fetched_at }
+          }
+          return { ...item, audio_fetched_at: now }
+        })
       })
 
       if (!silent) {

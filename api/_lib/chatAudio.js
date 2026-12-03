@@ -14,6 +14,7 @@ const EXT = {
 }
 
 export const CHAT_TTL_HOURS = 48
+export const AUDIO_URL_TTL_SECONDS = 3600
 
 function headers(extra = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -71,7 +72,8 @@ export async function signedAudioUrl(path) {
       {
         method: 'POST',
         headers: headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ expiresIn: CHAT_TTL_HOURS * 3600 }),
+        // Link curto: quem copiar o endereço não ouve o áudio por muito tempo.
+        body: JSON.stringify({ expiresIn: AUDIO_URL_TTL_SECONDS }),
       }
     )
     if (!response.ok) return ''
