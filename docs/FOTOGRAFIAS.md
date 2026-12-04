@@ -13,11 +13,15 @@ Notas:
 - Os derivados foram gerados com Pillow e mantêm as tags EXIF de autor, copyright e descrição.
 - Pendência: registrar o link da página original no Ocean Image Bank e a licença em `src/lib/photos.js` (`sourceUrl`, `license`). Assim o crédito vira link automaticamente.
 
-## Ícone de carregamento
+## Logotipo e ícone de carregamento
+
+Arte do logotipo enviada pela equipe do projeto (não é foto nem imagem gerada por IA). Os arquivos foram recortados do original com Pillow, sem redesenho.
 
 | Arquivo | Uso |
 | --- | --- |
-| `public/assets/images/loading/loading-fish.svg` | Indicador de carregamento (`LoadingFish`, `.animate-spin`) |
+| `public/assets/images/brand/logo-quex.{webp,png}` | Logotipo em fundo claro (`BrandMark`) |
+| `public/assets/images/brand/logo-quex-branca.{webp,png}` | Logotipo sobre foto, fundo escuro e modo escuro (`BrandMark`) |
+| `public/assets/images/brand/peixe-quex.{webp,png}` | Peixe do logotipo no carregamento (`LoadingFish`, `.animate-spin`) |
 
 ## Fotos de produto (vendedores)
 

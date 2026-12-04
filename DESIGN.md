@@ -91,7 +91,7 @@ Nada abaixo de 12px. Tudo em `rem`, então a preferência "Tamanho da fonte" (14
 
 | Componente | Arquivo | Regras |
 | --- | --- | --- |
-| Marca | `components/BrandMark.jsx` | Única fonte do logotipo. `inverted` sobre foto/escuro. |
+| Marca | `components/BrandMark.jsx` | Única fonte do logotipo (`public/assets/images/brand`). `inverted` sobre foto/escuro; no modo escuro troca sozinho para a versão branca. O peixe do logotipo é o carregamento (`LoadingFish`), nadando para cima e para baixo. |
 | Botão | `components/ui.jsx` `Button` | `primary` (coral), `secondary` (navy), `outline`, `ghost`, `danger`. Altura mínima de 44px (`md`) e de 48px (`lg`). |
 | Campo | `.input-base` | 48px de altura, borda `line-strong` (3:1), foco com borda navy + anel índigo. |
 | Card de produto | `components/products/ProductCard.jsx` | Foto → nome → atributos → preço + unidade → vendedor + cidade. Horizontal no celular. |

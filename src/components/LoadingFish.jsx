@@ -1,11 +1,11 @@
 import React from 'react'
 
 const SIZE = {
-  xs: 'h-4 w-4',
-  sm: 'h-5 w-5',
-  md: 'h-8 w-8',
-  lg: 'h-12 w-12',
-  xl: 'h-16 w-16',
+  xs: 'h-4 w-6',
+  sm: 'h-5 w-8',
+  md: 'h-8 w-14',
+  lg: 'h-12 w-20',
+  xl: 'h-16 w-28',
 }
 
 export default function LoadingFish({
@@ -22,7 +22,9 @@ export default function LoadingFish({
       aria-label={label}
     >
       <img
-        src="/assets/images/loading/loading-fish.svg"
+        src="/assets/images/brand/peixe-quex.png"
+        width="256"
+        height="138"
         alt=""
         aria-hidden="true"
         className={`quex-loading-fish ${SIZE[size] || SIZE.md}`}
