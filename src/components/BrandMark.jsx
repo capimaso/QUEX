@@ -1,9 +1,28 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Fish } from 'lucide-react'
 
-// Marca QUÉX: selo azul-marinho com peixe + nome em Playfair Display.
-// Mesmo desenho do logotipo original, centralizado aqui para não divergir.
+// Marca QUÉX: logotipo oficial (public/assets/images/brand).
+// A versão branca vale para fundos escuros e para o modo escuro.
+const LOGO = '/assets/images/brand/logo-quex'
+const LOGO_WHITE = '/assets/images/brand/logo-quex-branca'
+
+function LogoImage({ base, className }) {
+  return (
+    <picture className={className}>
+      <source srcSet={`${base}.webp`} type="image/webp" />
+      <img
+        src={`${base}.png`}
+        alt=""
+        aria-hidden="true"
+        width="640"
+        height="202"
+        decoding="async"
+        className="block h-full w-auto"
+      />
+    </picture>
+  )
+}
+
 export default function BrandMark({
   to = '/',
   size = 'md',
@@ -11,32 +30,23 @@ export default function BrandMark({
   onClick,
   className = '',
 }) {
-  const tile = size === 'lg' ? 'h-11 w-11 rounded-xl' : 'h-9 w-9 rounded-[10px]'
-  const icon = size === 'lg' ? 'h-6 w-6' : 'h-5 w-5'
-  const word = size === 'lg' ? 'text-[1.625rem]' : 'text-xl'
+  const height = size === 'lg' ? 'h-11' : 'h-9'
 
   return (
     <Link
       to={to}
       onClick={onClick}
       aria-label="QUÉX — página inicial"
-      className={`group inline-flex min-h-11 items-center gap-2.5 rounded-lg ${className}`}
+      className={`group inline-flex min-h-11 items-center rounded-lg ${className}`}
     >
-      <span
-        className={`flex shrink-0 items-center justify-center ${tile} ${
-          inverted ? 'bg-white text-[#0D1273]' : 'bg-[#0D1273] text-white'
-        }`}
-      >
-        <Fish className={icon} aria-hidden="true" />
-      </span>
-      <span
-        translate="no"
-        className={`font-heading font-bold leading-none tracking-tight ${word} ${
-          inverted ? 'text-white' : 'text-brand'
-        }`}
-      >
-        QUÉX
-      </span>
+      {inverted ? (
+        <LogoImage base={LOGO_WHITE} className={`block ${height}`} />
+      ) : (
+        <>
+          <LogoImage base={LOGO} className={`quex-logo-light block ${height}`} />
+          <LogoImage base={LOGO_WHITE} className={`quex-logo-dark hidden ${height}`} />
+        </>
+      )}
     </Link>
   )
 }

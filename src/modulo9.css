@@ -5,27 +5,47 @@
    dispositivos com mouse, nada bloqueia a ação da pessoa.
    ========================================================= */
 
-/* Peixe de carregamento oficial */
-@keyframes quex-fish-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Logotipo: no modo escuro entra a versão branca */
+html[data-theme='dark'] .quex-logo-light {
+  display: none;
+}
+
+html[data-theme='dark'] .quex-logo-dark {
+  display: block;
+}
+
+/*
+  Peixe de carregamento oficial (o peixe do logotipo).
+  Nada para cima e para baixo, com o nariz acompanhando a subida
+  e a descida. Só transform; some com prefers-reduced-motion.
+*/
+@keyframes quex-fish-swim {
+  0%,
+  100% {
+    transform: translateY(14%) rotate(4deg);
+  }
+
+  50% {
+    transform: translateY(-14%) rotate(-4deg);
+  }
 }
 
 .quex-loading-fish {
   display: block;
   object-fit: contain;
-  transform-origin: 50% 50%;
-  animation: quex-fish-spin 1.4s linear infinite;
+  transform-origin: 60% 50%;
+  animation: quex-fish-swim 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .animate-spin {
   border: 0 !important;
   background:
-    url('/assets/images/loading/loading-fish.svg')
+    url('/assets/images/brand/peixe-quex.png')
     center / contain no-repeat !important;
   color: transparent !important;
   stroke: transparent !important;
-  animation: quex-fish-spin 1.1s linear infinite !important;
+  transform-origin: 60% 50%;
+  animation: quex-fish-swim 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite !important;
 }
 
 svg.animate-spin * {
