@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useRef,
   useState,
 } from 'react'
 import { Link } from 'react-router-dom'
@@ -67,7 +68,10 @@ export default function Profile() {
     next: '',
     confirm: '',
   })
-  const [saving, setSaving] = useState(false)
+  // Qual cartão está salvando ('info' ou 'address'); cada um tem seu botão.
+  const [saving, setSaving] = useState('')
+  // Edições do outro cartão, reaplicadas depois que o perfil recarrega.
+  const keepAfterRefresh = useRef(null)
   const [savingPassword, setSavingPassword] = useState(false)
 
   const isSeller = Boolean(user?.has_seller_profile)
@@ -97,15 +101,45 @@ export default function Profile() {
       bairro: user.bairro || '',
       cidade: user.cidade || '',
       uf: user.uf || '',
+      ...(keepAfterRefresh.current || {}),
     })
+    keepAfterRefresh.current = null
 
     setCepValid(
       Boolean(user.cep && user.cidade && user.uf)
     )
   }, [user])
 
-  const save = async () => {
-    const hasAnyAddress = Boolean(
+  const INFO_FIELDS = ['name', 'phone', 'business_name', 'bio']
+  const ADDRESS_FIELDS = [
+    'cep', 'numero', 'complemento', 'rua', 'bairro', 'cidade', 'uf', 'entrega_propria',
+  ]
+
+  const savedValues = fields => {
+    const fromUser = {
+      name: user?.full_name || '',
+      phone: user?.phone || '',
+      business_name: user?.business_name || '',
+      bio: user?.bio || '',
+      cep: user?.cep || '',
+      numero: user?.numero || '',
+      complemento: user?.complemento || '',
+      rua: user?.rua || '',
+      bairro: user?.bairro || '',
+      cidade: user?.cidade || '',
+      uf: user?.uf || '',
+      entrega_propria: Boolean(user?.entrega_propria),
+    }
+    return Object.fromEntries(fields.map(key => [key, fromUser[key]]))
+  }
+
+  const pick = fields =>
+    Object.fromEntries(fields.map(key => [key, form[key]]))
+
+  // Salva só o cartão do botão clicado; o outro vai como está salvo.
+  const save = async section => {
+    const isAddress = section === 'address'
+    const hasAnyAddress = isAddress && Boolean(
       form.cep ||
       form.numero ||
       form.rua ||
@@ -129,21 +163,26 @@ export default function Profile() {
       )
     }
 
-    setSaving(true)
+    setSaving(section)
+
+    const otherFields = isAddress ? INFO_FIELDS : ADDRESS_FIELDS
 
     try {
       await updateProfile({
         ...form,
+        ...savedValues(otherFields),
         cpf: user?.cpf || '',
         cpf_cnpj: user?.cpf_cnpj || '',
       })
+      keepAfterRefresh.current = pick(otherFields)
       await refreshUser()
-      toast.success('Perfil atualizado.')
+      toast.success(isAddress ? 'Endereço atualizado.' : 'Perfil atualizado.')
     } catch (error) {
+      keepAfterRefresh.current = null
       console.error('[QUÉX] Falha ao atualizar perfil:', error)
       toast.error(error.message)
     } finally {
-      setSaving(false)
+      setSaving('')
     }
   }
 
@@ -201,7 +240,7 @@ export default function Profile() {
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-heading font-bold text-[#0D1273] md:text-3xl">
-          Meu Perfil
+          Editar perfil
         </h1>
 
         <Link
@@ -355,6 +394,11 @@ export default function Profile() {
             placeholder="Conte um pouco sobre você."
           />
         </div>
+
+        <Button onClick={() => save('info')} disabled={Boolean(saving)}>
+          <Save className="mr-2 h-4 w-4" />
+          {saving === 'info' ? 'Salvando...' : 'Salvar alterações'}
+        </Button>
       </div>
 
       {/* BUG 5: entrega fica logo após as informações básicas. */}
@@ -392,7 +436,7 @@ export default function Profile() {
             }))
           }
           onValidityChange={setCepValid}
-          disabled={saving}
+          disabled={saving === 'address'}
         />
 
         {isSeller && (
@@ -417,9 +461,9 @@ export default function Profile() {
           </label>
         )}
 
-        <Button onClick={save} disabled={saving}>
+        <Button onClick={() => save('address')} disabled={Boolean(saving)}>
           <Save className="mr-2 h-4 w-4" />
-          {saving ? 'Salvando...' : 'Salvar alterações'}
+          {saving === 'address' ? 'Salvando...' : 'Salvar endereço'}
         </Button>
       </div>
 
