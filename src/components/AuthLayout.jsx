@@ -31,7 +31,7 @@ export default function AuthLayout({ icon: _Icon, title, subtitle, footer, child
           />
 
           <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-            <BrandMark to="/login" size="lg" inverted />
+            <BrandMark size="lg" inverted />
 
             <div className="max-w-md pb-6">
               <p className="font-heading text-[2.5rem] font-bold leading-[1.1]">
@@ -53,7 +53,7 @@ export default function AuthLayout({ icon: _Icon, title, subtitle, footer, child
 
       <main className="flex min-h-screen flex-col px-4 py-8 sm:px-6 lg:px-10">
         <div className="mx-auto mb-8 w-full max-w-md lg:hidden">
-          <BrandMark to="/login" />
+          <BrandMark />
           <p className="mt-2 text-[0.9375rem] text-gray-600">
             Pescado fresco de vendedores locais, direto de quem pesca.
           </p>
