@@ -38,8 +38,8 @@ export default function ProductCard({
         />
 
         {outOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-900/60">
-            <span className="rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-800">
+          <div className="quex-stock-overlay absolute inset-0 flex items-center justify-center">
+            <span className="quex-stock-badge rounded-md px-2.5 py-1 text-sm font-semibold">
               Sem estoque
             </span>
           </div>
