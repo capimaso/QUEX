@@ -4,11 +4,10 @@ import SwimmingFish from '@/components/SwimmingFish'
 /*
   Abertura do QUÉX.
 
-  - Enquanto o app carrega: o peixe nada sozinho no centro da tela.
-  - Depois de entrar (e-mail e senha ou Google): o peixe nada até o lugar
-    dele no logotipo e "Qué" aparece logo atrás da cauda. A tela então
-    some num fade e mostra a página inicial.
-  - Sem login pendente: o peixe só some num fade curto.
+  Toca toda vez que o site abre (e de novo ao entrar com e-mail e senha):
+  - Enquanto o app carrega: o peixe nada sozinho no centro da tela branca.
+  - Depois: o peixe nada até o lugar dele no logotipo e "Qué" sai de trás
+    da cauda. A tela então some num fade lento e mostra a página.
 
   Medidas tiradas da arte original (2140 x 587 px, recorte do logotipo):
   "Qué" ocupa 65% da largura; o peixe começa em 65,14%, com 34,86% de
@@ -19,24 +18,15 @@ const PENDING_KEY = 'quex:splash-pendente'
 const listeners = new Set()
 
 const REVEAL_MS = 1270 // 120 ms de respiro + 1150 ms de nado
-const HOLD_MS = 600
-const STATIC_HOLD_MS = 1600 // 200 + 900 ms de revelação + pausa
-const FADE_MS = 620
-const QUICK_FADE_MS = 320
+const HOLD_MS = 700
+const STATIC_HOLD_MS = 1700 // 200 + 900 ms de revelação + pausa
+const FADE_MS = 1000 // igual à transição de .quex-splash em src/modulo9.css
 
 function reducedMotion() {
   return (
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
-}
-
-function readPending() {
-  try {
-    return window.sessionStorage.getItem(PENDING_KEY) === '1'
-  } catch {
-    return false
-  }
 }
 
 function clearPending() {
@@ -47,8 +37,8 @@ function clearPending() {
   }
 }
 
-// Marca que a próxima carga do app deve tocar a abertura (login com Google,
-// que sai do site e volta).
+// Login com Google sai do site e volta: a abertura já toca em toda carga,
+// então só limpamos a marca quando ela toca.
 export function markLoginSplashPending() {
   try {
     window.sessionStorage.setItem(PENDING_KEY, '1')
@@ -63,10 +53,9 @@ export function playLoginSplash() {
   listeners.forEach(listener => listener())
 }
 
-export default function BrandSplash({ loading, signedIn }) {
-  const [phase, setPhase] = useState(() => (loading ? 'loading' : 'done'))
+export default function BrandSplash({ loading }) {
+  const [phase, setPhase] = useState('loading')
   const timers = useRef([])
-  const wasLoading = useRef(loading)
 
   const schedule = (fn, ms) => {
     timers.current.push(window.setTimeout(fn, ms))
@@ -94,19 +83,15 @@ export default function BrandSplash({ loading, signedIn }) {
     schedule(() => setPhase('done'), REVEAL_MS + HOLD_MS + FADE_MS)
   }
 
-  // Fim do carregamento inicial.
+  // Fim do carregamento inicial: toda entrada no site toca a abertura.
+  // A limpeza cancela os timers; se o efeito rodar de novo (StrictMode),
+  // a abertura recomeça em vez de travar no logotipo.
   useEffect(() => {
-    if (wasLoading.current && !loading) {
-      if (signedIn && readPending()) {
-        runReveal()
-      } else {
-        setPhase('quick-fade')
-        schedule(() => setPhase('done'), QUICK_FADE_MS)
-      }
-    }
-    wasLoading.current = loading
+    if (loading) return undefined
+    runReveal()
+    return clearTimers
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, signedIn])
+  }, [loading])
 
   // Login com e-mail e senha, já com o app carregado.
   useEffect(() => {
@@ -114,7 +99,6 @@ export default function BrandSplash({ loading, signedIn }) {
     listeners.add(listener)
     return () => {
       listeners.delete(listener)
-      clearTimers()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

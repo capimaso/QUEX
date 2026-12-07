@@ -47,12 +47,12 @@ const SellerDashboard = lazy(() => import('@/pages/seller/SellerDashboardModule1
 const ProductForm = lazy(() => import('@/pages/seller/ProductForm'))
 
 function Gate() {
-  const { loading, user } = useAuth()
+  const { loading } = useAuth()
 
   return (
     <>
       {!loading && <AppRoutes />}
-      <BrandSplash loading={loading} signedIn={Boolean(user)} />
+      <BrandSplash loading={loading} />
     </>
   )
 }
