@@ -112,24 +112,49 @@ html[data-theme='dark'] .quex-logo-dark {
    ========================================================= */
 
 .quex-splash {
-  --splash-bg: rgb(var(--surface));
+  --splash-ease: cubic-bezier(0.65, 0, 0.35, 1);
   position: fixed;
   inset: 0;
   z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--splash-bg);
+  background: rgb(var(--surface));
   transition: opacity 620ms var(--ease-out);
+}
+
+/* Tela branca da abertura (como no vídeo de referência), também no modo
+   escuro: entra num fade sobre a cor de fundo do carregamento. */
+.quex-splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-out);
+}
+
+.quex-splash[data-phase='reveal']::before,
+.quex-splash[data-phase='static']::before,
+.quex-splash[data-phase='fade']::before {
+  opacity: 1;
 }
 
 .quex-splash-logo {
   position: relative;
+  z-index: 1;
   width: min(78vw, 520px);
   aspect-ratio: 2140 / 587;
   transition: transform 620ms var(--ease-out);
 }
 
+/*
+  "Qué" sai de trás da cauda, como no vídeo de referência: a borda da
+  máscara (overflow hidden) acompanha a cauda enquanto o peixe nada para a
+  direita, e as letras deslizam para a esquerda até o lugar delas.
+  No início a borda está na cauda do peixe centralizado (32,57% do
+  logotipo = 50,07% da largura de "Qué"), por isso -49,93%.
+*/
 .quex-splash-que {
   position: absolute;
   left: 0;
@@ -137,6 +162,14 @@ html[data-theme='dark'] .quex-logo-dark {
   width: 65.05%;
   height: 100%;
   overflow: hidden;
+  transform: translateX(-49.93%);
+}
+
+.quex-splash-que-inner {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translateX(100%);
 }
 
 .quex-splash-que picture,
@@ -144,18 +177,6 @@ html[data-theme='dark'] .quex-logo-dark {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.quex-splash-que-dark { display: none !important; }
-html[data-theme='dark'] .quex-splash-que-light { display: none !important; }
-html[data-theme='dark'] .quex-splash-que-dark { display: block !important; }
-
-/* Tampa da cor do fundo: sai para a direita e mostra "Qué" atrás da cauda. */
-.quex-splash-cover {
-  position: absolute;
-  inset: 0;
-  background: var(--splash-bg);
-  transform: translateX(0);
 }
 
 .quex-splash-fish {
@@ -171,9 +192,25 @@ html[data-theme='dark'] .quex-splash-que-dark { display: block !important; }
 
 /* Keyframes (e não transition): a revelação sempre parte do peixe no
    centro, mesmo que a tela já monte direto na fase "reveal". */
-@keyframes quex-splash-uncover {
-  from { transform: translateX(0); }
-  to { transform: translateX(101%); }
+@keyframes quex-splash-mask-in {
+  from { transform: translateX(-49.93%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes quex-splash-letters-out {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Versão sem deslocamento (redução de movimento): só a borda avança. */
+@keyframes quex-splash-wipe {
+  from { transform: translateX(-101%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes quex-splash-wipe-hold {
+  from { transform: translateX(101%); }
+  to { transform: translateX(0); }
 }
 
 @keyframes quex-splash-swim-in {
@@ -181,22 +218,49 @@ html[data-theme='dark'] .quex-splash-que-dark { display: block !important; }
   to { transform: translateX(0); }
 }
 
-.quex-splash[data-phase='reveal'] .quex-splash-cover {
-  animation: quex-splash-uncover 1150ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+@keyframes quex-splash-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.quex-splash[data-phase='reveal'] .quex-splash-que {
+  animation: quex-splash-mask-in 1150ms var(--splash-ease) 120ms backwards;
+  transform: translateX(0);
+}
+
+.quex-splash[data-phase='reveal'] .quex-splash-que-inner {
+  animation: quex-splash-letters-out 1150ms var(--splash-ease) 120ms backwards;
+  transform: translateX(0);
 }
 
 .quex-splash[data-phase='reveal'] .quex-splash-fish {
-  animation: quex-splash-swim-in 1150ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-
-.quex-splash[data-phase='fade'] .quex-splash-cover,
-.quex-splash[data-phase='static'] .quex-splash-cover {
-  transform: translateX(101%);
-}
-
-.quex-splash[data-phase='fade'] .quex-splash-fish,
-.quex-splash[data-phase='static'] .quex-splash-fish {
+  animation: quex-splash-swim-in 1150ms var(--splash-ease) 120ms backwards;
   transform: translateX(0);
+}
+
+.quex-splash[data-phase='static'] .quex-splash-que,
+.quex-splash[data-phase='static'] .quex-splash-que-inner,
+.quex-splash[data-phase='static'] .quex-splash-fish,
+.quex-splash[data-phase='fade'] .quex-splash-que,
+.quex-splash[data-phase='fade'] .quex-splash-que-inner,
+.quex-splash[data-phase='fade'] .quex-splash-fish {
+  transform: translateX(0);
+}
+
+/*
+  Redução de movimento: o peixe surge no lugar dele (fade) e "Qué" é
+  revelado atrás da cauda; as letras não se deslocam, só a borda avança.
+*/
+.quex-splash[data-phase='static'] .quex-splash-fish {
+  animation: quex-splash-appear 320ms var(--ease-out) backwards;
+}
+
+.quex-splash[data-phase='static'] .quex-splash-que {
+  animation: quex-splash-wipe 900ms var(--splash-ease) 200ms backwards;
+}
+
+.quex-splash[data-phase='static'] .quex-splash-que-inner {
+  animation: quex-splash-wipe-hold 900ms var(--splash-ease) 200ms backwards;
 }
 
 .quex-splash[data-phase='fade'],
@@ -452,7 +516,7 @@ html[data-theme='dark'] .quex-skeleton::after {
   to { transform: translateX(100%); }
 }
 
-html[data-theme='dark'] .quex-fish {
+html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
   filter: drop-shadow(0 4px 10px rgba(129, 140, 248, .16));
 }
 
@@ -461,19 +525,43 @@ html[data-theme='dark'] .quex-fish {
   Fades curtos continuam, porque ajudam a perceber a mudança.
 */
 @media (prefers-reduced-motion: reduce) {
-  .quex-fish-heave,
-  .quex-fish-pitch,
-  .quex-fish-tail,
-  .animate-spin,
   .quex-skeleton::after {
     animation: none !important;
   }
 
-  .quex-splash-cover,
-  .quex-splash-fish,
-  .quex-splash-logo {
-    transition: none !important;
-    animation: none !important;
+  /*
+    O peixe é o indicador de carregamento (informação essencial), então
+    continua nadando. A regra global de src/index.css zera as durações;
+    aqui elas voltam para o peixe e para os fades da abertura.
+  */
+  .quex-fish-heave,
+  .quex-fish-pitch {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .quex-fish-tail {
+    animation-duration: 0.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .quex-splash { transition-duration: 620ms !important; }
+  .quex-splash[data-phase='quick-fade'] { transition-duration: 320ms !important; }
+  .quex-splash::before { transition-duration: 280ms !important; }
+  .quex-splash-logo { transition: none !important; }
+
+  .quex-splash[data-phase='static'] .quex-splash-fish {
+    animation-duration: 320ms !important;
+  }
+
+  .quex-splash[data-phase='static'] .quex-splash-que,
+  .quex-splash[data-phase='static'] .quex-splash-que-inner {
+    animation-duration: 900ms !important;
   }
 
   .quex-splash[data-phase='fade'] .quex-splash-logo {

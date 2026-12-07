@@ -18,8 +18,9 @@ import SwimmingFish from '@/components/SwimmingFish'
 const PENDING_KEY = 'quex:splash-pendente'
 const listeners = new Set()
 
-const REVEAL_MS = 1150
-const HOLD_MS = 520
+const REVEAL_MS = 1270 // 120 ms de respiro + 1150 ms de nado
+const HOLD_MS = 600
+const STATIC_HOLD_MS = 1600 // 200 + 900 ms de revelação + pausa
 const FADE_MS = 620
 const QUICK_FADE_MS = 320
 
@@ -82,8 +83,8 @@ export default function BrandSplash({ loading, signedIn }) {
 
     if (reducedMotion()) {
       setPhase('static')
-      schedule(() => setPhase('fade'), HOLD_MS)
-      schedule(() => setPhase('done'), HOLD_MS + FADE_MS)
+      schedule(() => setPhase('fade'), STATIC_HOLD_MS)
+      schedule(() => setPhase('done'), STATIC_HOLD_MS + FADE_MS)
       return
     }
 
@@ -133,16 +134,12 @@ export default function BrandSplash({ loading, signedIn }) {
       {busy && <span className="sr-only">Preparando o QUÉX…</span>}
 
       <div className="quex-splash-logo">
+        {/* Fundo sempre branco na abertura: "Qué" sempre nas cores originais. */}
         <div className="quex-splash-que">
-          <picture className="quex-splash-que-light">
+          <picture className="quex-splash-que-inner">
             <source srcSet="/assets/images/brand/logo-que.webp" type="image/webp" />
             <img src="/assets/images/brand/logo-que.png" alt="" width="711" height="300" draggable="false" />
           </picture>
-          <picture className="quex-splash-que-dark">
-            <source srcSet="/assets/images/brand/logo-que-branca.webp" type="image/webp" />
-            <img src="/assets/images/brand/logo-que-branca.png" alt="" width="711" height="300" draggable="false" />
-          </picture>
-          <span className="quex-splash-cover" />
         </div>
 
         <div className="quex-splash-fish">
