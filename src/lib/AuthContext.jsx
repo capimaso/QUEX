@@ -12,7 +12,7 @@ import {
   isSupabaseConfigured,
   supabase,
 } from '@/lib/supabase'
-import { markLoginSplashPending } from '@/components/BrandSplash'
+import { markLoginSplashPending, playLoginSplash } from '@/components/BrandSplash'
 
 const AuthContext = createContext(null)
 
@@ -202,6 +202,20 @@ export function AuthProvider({ children }) {
     if (error) throw erroAuth(error)
   }
 
+  // Login pelo botão oficial do Google (janela do próprio site): o Google
+  // mostra "Prosseguir para quexpescados.com.br" em vez do endereço do Supabase.
+  const loginWithGoogleIdToken = async (token, nonce) => {
+    const { error } =
+      await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token,
+        nonce,
+      })
+
+    if (error) throw erroAuth(error)
+    playLoginSplash()
+  }
+
   const completeProfile = async payload => {
     const data = await apiRequest(
       '/api/auth/complete-profile',
@@ -269,6 +283,7 @@ export function AuthProvider({ children }) {
       login,
       register,
       loginWithGoogle,
+      loginWithGoogleIdToken,
       completeProfile,
       resendConfirmation,
       logout,
