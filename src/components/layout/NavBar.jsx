@@ -135,7 +135,16 @@ export default function NavBar({
           : 'Comprador'
 
   const accountLinks = [
-    { to: '/profile', label: 'Meu perfil', icon: User, show: true },
+    // Meu perfil abre o perfil público (com o botão Editar perfil); a edição
+    // continua em /profile.
+    {
+      to: user?.id
+        ? `/${user?.has_seller_profile ? 'sellers' : 'buyers'}/${user.id}`
+        : '/profile',
+      label: 'Meu perfil',
+      icon: User,
+      show: true,
+    },
     { to: '/orders', label: 'Meus pedidos', icon: Package, show: canBuy },
     { to: '/seller/dashboard', label: 'Painel do vendedor', icon: Store, show: canSell },
     { to: '/admin', label: 'Painel administrativo', icon: ShieldCheck, show: isAdmin },

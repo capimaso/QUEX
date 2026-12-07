@@ -304,6 +304,19 @@ html[data-theme='dark'] .surface {
   background-color: #172033 !important;
 }
 
+/*
+  Etiquetas, abas e contadores neutros (bg-gray-100/200): no modo escuro
+  ficavam claros com texto claro por cima. Seletor de classe exata, para
+  não pegar hover:bg-gray-100 (que ficaria com fundo o tempo todo).
+*/
+html[data-theme='dark'] .bg-gray-100 {
+  background-color: #2b3a52 !important;
+}
+
+html[data-theme='dark'] .bg-gray-200 {
+  background-color: #3a4a63 !important;
+}
+
 /* Header e footer */
 html[data-theme='dark'] .quex-navbar,
 html[data-theme='dark'] .quex-footer {
