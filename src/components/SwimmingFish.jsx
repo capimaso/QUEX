@@ -6,8 +6,10 @@ const BASE = '/assets/images/brand'
   Peixe do logotipo nadando, em duas peças (cauda e corpo) recortadas da
   arte original. O corpo sobe e desce girando em torno do meio do corpo, e
   o nariz aponta para onde ele vai: para cima ao subir, para baixo ao
-  descer. A cauda abana a partir da junção com o corpo.
-  Movimento em src/modulo9.css (.quex-fish*); parado com reduced-motion.
+  descer. A cauda abana em torno do cruzamento do "X" e passa por baixo do corpo,
+  então a junção fica sempre preenchida.
+  Movimento em src/modulo9.css (.quex-fish*). É indicador de carregamento,
+  então continua nadando mesmo com reduced-motion.
 */
 export default function SwimmingFish({ className = '' }) {
   return (
@@ -15,8 +17,8 @@ export default function SwimmingFish({ className = '' }) {
       <span className="quex-fish-heave">
         <span className="quex-fish-pitch">
           <picture className="quex-fish-tail">
-            <source srcSet={`${BASE}/peixe-cauda.webp`} type="image/webp" />
-            <img src={`${BASE}/peixe-cauda.png`} alt="" width="127" height="240" decoding="async" draggable="false" />
+            <source srcSet={`${BASE}/peixe-cauda-junta.webp`} type="image/webp" />
+            <img src={`${BASE}/peixe-cauda-junta.png`} alt="" width="145" height="240" decoding="async" draggable="false" />
           </picture>
           <picture className="quex-fish-body">
             <source srcSet={`${BASE}/peixe-corpo.webp`} type="image/webp" />

@@ -12,7 +12,8 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import ProductCard, { ProductCardSkeleton } from '@/components/products/ProductCard'
+import ProductCard from '@/components/products/ProductCard'
+import LoadingFish from '@/components/LoadingFish'
 import {
   Button,
   InputWithIcon,
@@ -555,10 +556,8 @@ export default function Marketplace() {
 
       <div className="mt-3">
         {loading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))}
+          <div className="flex justify-center py-16">
+            <LoadingFish size="lg" label="Carregando produtos..." />
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">

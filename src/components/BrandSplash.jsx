@@ -5,9 +5,12 @@ import SwimmingFish from '@/components/SwimmingFish'
   Abertura do QUÉX.
 
   Toca toda vez que o site abre (e de novo ao entrar com e-mail e senha):
-  - Enquanto o app carrega: o peixe nada sozinho no centro da tela branca.
+  - Enquanto o app carrega: o peixe nada sozinho no centro da tela (branca,
+    ou escura no modo escuro, com "Qué" na versão branca).
   - Depois: o peixe nada até o lugar dele no logotipo e "Qué" sai de trás
     da cauda. A tela então some num fade lento e mostra a página.
+  - Toca inteira mesmo com redução de movimento do sistema (decisão de
+    produto: é curta e só acontece ao abrir o site).
 
   Medidas tiradas da arte original (2140 x 587 px, recorte do logotipo):
   "Qué" ocupa 65% da largura; o peixe começa em 65,14%, com 34,86% de
@@ -19,15 +22,7 @@ const listeners = new Set()
 
 const REVEAL_MS = 1270 // 120 ms de respiro + 1150 ms de nado
 const HOLD_MS = 700
-const STATIC_HOLD_MS = 1700 // 200 + 900 ms de revelação + pausa
 const FADE_MS = 1000 // igual à transição de .quex-splash em src/modulo9.css
-
-function reducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  )
-}
 
 function clearPending() {
   try {
@@ -70,13 +65,6 @@ export default function BrandSplash({ loading }) {
     clearTimers()
     clearPending()
 
-    if (reducedMotion()) {
-      setPhase('static')
-      schedule(() => setPhase('fade'), STATIC_HOLD_MS)
-      schedule(() => setPhase('done'), STATIC_HOLD_MS + FADE_MS)
-      return
-    }
-
     // A revelação usa keyframes: parte sempre do peixe no centro.
     setPhase('reveal')
     schedule(() => setPhase('fade'), REVEAL_MS + HOLD_MS)
@@ -118,12 +106,17 @@ export default function BrandSplash({ loading }) {
       {busy && <span className="sr-only">Preparando o QUÉX…</span>}
 
       <div className="quex-splash-logo">
-        {/* Fundo sempre branco na abertura: "Qué" sempre nas cores originais. */}
         <div className="quex-splash-que">
-          <picture className="quex-splash-que-inner">
-            <source srcSet="/assets/images/brand/logo-que.webp" type="image/webp" />
-            <img src="/assets/images/brand/logo-que.png" alt="" width="711" height="300" draggable="false" />
-          </picture>
+          <span className="quex-splash-que-inner">
+            <picture className="quex-splash-que-light">
+              <source srcSet="/assets/images/brand/logo-que.webp" type="image/webp" />
+              <img src="/assets/images/brand/logo-que.png" alt="" width="711" height="300" draggable="false" />
+            </picture>
+            <picture className="quex-splash-que-dark">
+              <source srcSet="/assets/images/brand/logo-que-branca.webp" type="image/webp" />
+              <img src="/assets/images/brand/logo-que-branca.png" alt="" width="711" height="300" draggable="false" />
+            </picture>
+          </span>
         </div>
 
         <div className="quex-splash-fish">

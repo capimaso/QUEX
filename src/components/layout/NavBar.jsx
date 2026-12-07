@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -46,6 +47,38 @@ export default function NavBar({
   } = useAuth()
 
   const location = useLocation()
+
+  // Barrinha da aba ativa (Produtos / Vendedores): um único elemento que
+  // desliza entre as abas com transform, em vez de um traço por link.
+  const navRef = useRef(null)
+  const [indicator, setIndicator] = useState(null)
+  const indicatorShown = useRef(false)
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const active = navRef.current?.querySelector('a[aria-current="page"]')
+      if (!active || !active.offsetWidth) {
+        setIndicator(null)
+        return
+      }
+      setIndicator({
+        x: active.offsetLeft + 12,
+        w: active.offsetWidth - 24,
+      })
+    }
+
+    measure()
+    window.addEventListener('resize', measure)
+    document.fonts?.ready?.then(measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [location.pathname])
+
+  // Na primeira vez que aparece, a barrinha surge no lugar (sem deslizar
+  // a partir da esquerda); depois disso desliza entre as abas.
+  const indicatorSlides = indicatorShown.current
+  useEffect(() => {
+    indicatorShown.current = Boolean(indicator)
+  }, [indicator])
 
   const accessLevel = String(
     user?.access_level || 'comum'
@@ -112,7 +145,7 @@ export default function NavBar({
   const desktopLink = ({ isActive }) =>
     `relative inline-flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] transition-colors duration-fast ${
       isActive
-        ? 'font-semibold text-brand after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:rounded-full after:bg-current'
+        ? 'font-semibold text-brand'
         : 'font-medium text-gray-600 hover:bg-navy-50 hover:text-brand'
     }`
 
@@ -133,12 +166,27 @@ export default function NavBar({
           <div className="flex min-w-0 items-center gap-6">
             <BrandMark onClick={closeAll} />
 
-            <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+            <nav
+              ref={navRef}
+              aria-label="Principal"
+              className="relative hidden items-center gap-1 md:flex"
+            >
               {PRIMARY_LINKS.map(item => (
                 <NavLink key={item.to} to={item.to} className={desktopLink}>
                   {item.label}
                 </NavLink>
               ))}
+              <span
+                aria-hidden="true"
+                className="quex-nav-indicator"
+                data-visible={indicator ? 'true' : 'false'}
+                data-slide={indicatorSlides ? 'true' : 'false'}
+                style={
+                  indicator
+                    ? { transform: `translateX(${indicator.x}px) scaleX(${indicator.w / 100})` }
+                    : undefined
+                }
+              />
             </nav>
           </div>
 
