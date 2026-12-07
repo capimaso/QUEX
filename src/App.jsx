@@ -1,6 +1,5 @@
 import React, { Suspense, lazy } from 'react'
 import {
-  Navigate,
   Route,
   Routes,
 } from 'react-router-dom'
@@ -12,7 +11,7 @@ import {
   PreferencesProvider,
 } from '@/lib/PreferencesContext'
 import AppLayout from '@/components/layout/AppLayout'
-import ProtectedRoute from '@/components/ProtectedRoute'
+import ProtectedRoute, { PublicRoute } from '@/components/ProtectedRoute'
 import AdminRoute from '@/components/AdminRoute'
 import SupportWidget from '@/components/SupportWidget'
 import LoadingFish from '@/components/LoadingFish'
@@ -74,16 +73,21 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Produto + Q&A continuam públicos desde o Módulo 12. */}
-      <Route
-        path="/product/:id"
-        element={<ProductDetail />}
-      />
-
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
+      <Route element={<AppLayout />}>
+        {/* Abertas a visitantes: dá para olhar o site sem conta. */}
+        <Route element={<PublicRoute />}>
           <Route path="/" element={<Home />} />
           <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/sellers" element={<Sellers />} />
+          <Route path="/sellers/:id" element={<PublicProfile />} />
+          <Route path="/buyers/:id" element={<PublicProfile />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+        </Route>
+
+        {/* Só com login: o visitante vai para o login e volta depois. */}
+        <Route element={<ProtectedRoute />}>
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={<Orders />} />
@@ -91,11 +95,6 @@ function AppRoutes() {
           <Route path="/chat/:chat_id" element={<ChatPage />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="/sellers" element={<Sellers />} />
-          <Route path="/sellers/:id" element={<PublicProfile />} />
-          <Route path="/buyers/:id" element={<PublicProfile />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
 
           <Route element={<AdminRoute />}>
             <Route
@@ -118,11 +117,6 @@ function AppRoutes() {
           />
         </Route>
       </Route>
-
-      <Route
-        path="/"
-        element={<Navigate to="/login" replace />}
-      />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

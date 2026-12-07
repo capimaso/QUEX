@@ -3,6 +3,7 @@ import {
   Link,
   Navigate,
   useLocation,
+  useNavigate,
   useParams,
 } from 'react-router-dom'
 import {
@@ -24,7 +25,9 @@ import { getPerson, listProducts } from '@/api/data'
 
 export default function PublicProfile() {
   const { id } = useParams()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [person, setPerson] = useState(null)
   const [products, setProducts] = useState([])
@@ -57,7 +60,9 @@ export default function PublicProfile() {
           setError(
             errorValue.status === 404
               ? 'Perfil não encontrado.'
-              : errorValue.message ||
+              : errorValue.status === 401
+                ? 'Entre na sua conta para ver este perfil.'
+                : errorValue.message ||
                 'Não foi possível carregar o perfil.'
           )
         }
@@ -86,7 +91,16 @@ export default function PublicProfile() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center text-gray-500">
         {error || 'Perfil não encontrado.'}
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+          {!user && (
+            <Link
+              to="/login"
+              state={{ from: location }}
+              className="btn-accent inline-flex min-h-11 items-center rounded-[10px] px-4"
+            >
+              Entrar
+            </Link>
+          )}
           <Link
             to="/sellers"
             className="font-medium text-[#0D1273] hover:underline"
@@ -176,7 +190,11 @@ export default function PublicProfile() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setReportOpen(true)}
+                onClick={() =>
+                  user
+                    ? setReportOpen(true)
+                    : navigate('/login', { state: { from: location } })
+                }
                 className="text-red-600 hover:bg-red-50"
               >
                 <Flag className="mr-2 h-4 w-4" />

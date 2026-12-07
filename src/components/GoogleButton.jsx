@@ -112,12 +112,11 @@ export default function GoogleButton({ label = 'Continuar com Google', onError }
           },
         })
 
-        const dark =
-          document.documentElement.dataset.theme === 'dark'
         holder.current.innerHTML = ''
         window.google.accounts.id.renderButton(holder.current, {
           type: 'standard',
-          theme: dark ? 'filled_black' : 'outline',
+          // Botão branco nos dois temas: o preto some no cartão escuro.
+          theme: 'outline',
           size: 'large',
           text: signup ? 'signup_with' : 'continue_with',
           shape: 'rectangular',
@@ -142,8 +141,11 @@ export default function GoogleButton({ label = 'Continuar com Google', onError }
 
   return (
     <div className="relative flex min-h-12 w-full items-center justify-center">
+      {/* color-scheme claro: com o site no modo escuro, o navegador pinta um
+          fundo branco atrás do quadro do Google se os esquemas não baterem. */}
       <div
         ref={holder}
+        style={{ colorScheme: 'light' }}
         className={`flex w-full justify-center ${busy ? 'invisible' : ''}`}
       />
       {(mode === 'loading' || busy) && (
