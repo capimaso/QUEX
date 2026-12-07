@@ -35,6 +35,7 @@ import {
 } from '@/api/commerce'
 import { listChats } from '@/api/module12'
 import LoadingFish from '@/components/LoadingFish'
+import ProductImage, { realProductImage } from '@/components/products/ProductImage'
 import OrderStatusBadge from '@/components/OrderStatusBadge'
 import OrderReviewAction from '@/components/OrderReviewAction'
 import SellerPaymentPanel from '@/components/SellerPaymentPanel'
@@ -67,7 +68,7 @@ function OrdersToolbar({ view, onView, payFilter, onPayFilter, count }) {
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="filtro-pagamento" className="text-[0.9375rem] font-medium text-gray-700">
           Pagamento
         </label>
@@ -82,7 +83,9 @@ function OrdersToolbar({ view, onView, payFilter, onPayFilter, count }) {
           <option value="aprovado">Validado</option>
           <option value="rejeitado">Rejeitado</option>
         </select>
-        <span className="text-sm text-gray-500" aria-live="polite">{count} pedido(s)</span>
+        <span className="whitespace-nowrap text-sm text-gray-500" aria-live="polite">
+          {count} {count === 1 ? 'pedido' : 'pedidos'}
+        </span>
       </div>
     </div>
   )
@@ -761,21 +764,26 @@ export default function SellerDashboardModule13() {
               </h2>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
+            {/* grid-cols-1 (minmax(0,1fr)): sem isso a linha não encolhe e
+                estica a página inteira no celular. */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {chats.slice(0, 6).map(chat => (
                 <div
                   key={chat.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 p-3"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-gray-100 p-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#0D1273]">
-                      Pedido #{chat.pedido_id} · {chat.counterpart_name}
+                    <p className="text-sm font-semibold text-[#0D1273]">
+                      Pedido #{chat.pedido_id}
+                    </p>
+                    <p className="break-words text-sm text-gray-600">
+                      {chat.counterpart_name}
                     </p>
                   </div>
 
-                  <Link to={`/chat/${chat.id}`}>
+                  <Link to={`/chat/${chat.id}`} className="shrink-0">
                     <Button size="sm" variant="outline">
-                      <MessageCircle className="mr-2 h-4 w-4" />
+                      <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                       Conversar
                     </Button>
                   </Link>
@@ -789,7 +797,7 @@ export default function SellerDashboardModule13() {
           <button
             type="button"
             onClick={() => setTab('products')}
-            className={`rounded-lg px-4 py-2 text-sm ${
+            className={`min-h-11 rounded-lg px-4 py-2 text-sm ${
               tab === 'products'
                 ? 'bg-white font-medium text-[#0D1273] shadow-sm'
                 : 'text-gray-500'
@@ -801,7 +809,7 @@ export default function SellerDashboardModule13() {
           <button
             type="button"
             onClick={() => setTab('orders')}
-            className={`rounded-lg px-4 py-2 text-sm ${
+            className={`min-h-11 rounded-lg px-4 py-2 text-sm ${
               tab === 'orders'
                 ? 'bg-white font-medium text-[#0D1273] shadow-sm'
                 : 'text-gray-500'
@@ -819,35 +827,53 @@ export default function SellerDashboardModule13() {
               </div>
             ) : (
               products.map(product => (
+                // No celular os botões descem para uma linha própria, abaixo
+                // da foto e do nome; do tablet para cima ficam ao lado.
                 <div
                   key={product.id}
-                  className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-gray-100 bg-white p-4 sm:flex-nowrap"
                 >
-                  <img
-                    src={product.image_url}
-                    alt=""
-                    className="h-16 w-20 rounded-xl bg-gray-100 object-cover"
-                  />
+                  <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-auto">
+                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl">
+                      <ProductImage
+                        src={realProductImage(product)}
+                        alt=""
+                        compact
+                        className="h-full w-full"
+                      />
+                    </div>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-[#0D1273]">
-                      {product.name}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {money(product.effective_price ?? product.price)} / {product.unit}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 font-semibold text-[#0D1273]">
+                        {product.name}
+                      </p>
+                      <p className="mt-1 text-sm text-gray-600">
+                        {money(product.effective_price ?? product.price)} / {product.unit}
+                      </p>
+                      {!product.active && (
+                        <p className="mt-1 text-xs font-medium text-gray-500">
+                          Oculto no Marketplace
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <Link to={`/product/${product.id}`}>
-                      <Button variant="ghost" size="sm">
-                        <Eye className="h-4 w-4" />
+                  <div className="flex w-full items-center justify-end gap-1 border-t border-gray-100 pt-2 sm:w-auto sm:border-0 sm:pt-0">
+                    <Link
+                      to={`/product/${product.id}`}
+                      aria-label={`Ver anúncio ${product.name}`}
+                    >
+                      <Button variant="ghost" size="sm" tabIndex={-1}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
 
-                    <Link to={`/seller/product/${product.id}`}>
-                      <Button variant="ghost" size="sm">
-                        <Edit className="h-4 w-4" />
+                    <Link
+                      to={`/seller/product/${product.id}`}
+                      aria-label={`Editar ${product.name}`}
+                    >
+                      <Button variant="ghost" size="sm" tabIndex={-1}>
+                        <Edit className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </Link>
 
@@ -855,11 +881,16 @@ export default function SellerDashboardModule13() {
                       variant="ghost"
                       size="sm"
                       onClick={() => toggle(product)}
+                      aria-label={
+                        product.active
+                          ? `Ocultar ${product.name} do Marketplace`
+                          : `Mostrar ${product.name} no Marketplace`
+                      }
                     >
                       {product.active ? (
-                        <EyeOff className="h-4 w-4" />
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
                       ) : (
-                        <Eye className="h-4 w-4" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       )}
                     </Button>
 
@@ -867,8 +898,9 @@ export default function SellerDashboardModule13() {
                       variant="danger"
                       size="sm"
                       onClick={() => remove(product)}
+                      aria-label={`Excluir ${product.name}`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
