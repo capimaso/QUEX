@@ -1,11 +1,12 @@
 import React from 'react'
+import SwimmingFish from '@/components/SwimmingFish'
 
 const SIZE = {
-  xs: 'h-4 w-6',
-  sm: 'h-5 w-8',
-  md: 'h-8 w-14',
-  lg: 'h-12 w-20',
-  xl: 'h-16 w-28',
+  xs: 'h-4',
+  sm: 'h-5',
+  md: 'h-8',
+  lg: 'h-12',
+  xl: 'h-16',
 }
 
 export default function LoadingFish({
@@ -21,14 +22,7 @@ export default function LoadingFish({
       aria-live="polite"
       aria-label={label}
     >
-      <img
-        src="/assets/images/brand/peixe-quex.png"
-        width="256"
-        height="138"
-        alt=""
-        aria-hidden="true"
-        className={`quex-loading-fish ${SIZE[size] || SIZE.md}`}
-      />
+      <SwimmingFish className={SIZE[size] || SIZE.md} />
       <span className="sr-only">{label}</span>
     </div>
   )

@@ -16,6 +16,7 @@ import ProtectedRoute from '@/components/ProtectedRoute'
 import AdminRoute from '@/components/AdminRoute'
 import SupportWidget from '@/components/SupportWidget'
 import LoadingFish from '@/components/LoadingFish'
+import BrandSplash from '@/components/BrandSplash'
 import Login from '@/pages/Login'
 import Home from '@/pages/Home'
 import Marketplace from '@/pages/Marketplace'
@@ -46,18 +47,17 @@ const SellerDashboard = lazy(() => import('@/pages/seller/SellerDashboardModule1
 const ProductForm = lazy(() => import('@/pages/seller/ProductForm'))
 
 function Gate() {
-  const { loading } = useAuth()
+  const { loading, user } = useAuth()
 
-  if (loading) {
-    return (
-      <LoadingFish
-        fullscreen
-        size="lg"
-        label="Preparando o QUÉX…"
-      />
-    )
-  }
+  return (
+    <>
+      {!loading && <AppRoutes />}
+      <BrandSplash loading={loading} signedIn={Boolean(user)} />
+    </>
+  )
+}
 
+function AppRoutes() {
   return (
     <Suspense
       fallback={

@@ -59,7 +59,7 @@ export default function AuthLayout({ icon: _Icon, title, subtitle, footer, child
           </p>
         </div>
 
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center pb-16 lg:pb-8">
+        <div className="quex-page-in mx-auto flex w-full max-w-md flex-1 flex-col justify-center pb-16 lg:pb-8">
           <div className="mb-6">
             <h1 className="font-heading text-[2rem] font-bold leading-tight text-brand">
               {title}
