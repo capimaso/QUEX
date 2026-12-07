@@ -42,6 +42,7 @@ export function AuthProvider({ children }) {
     login: async () => { setSignedIn(true); return PREVIEW_USER },
     register: async () => ({}),
     loginWithGoogle: async () => {},
+    loginWithGoogleIdToken: async () => { setSignedIn(true) },
     completeProfile: async () => PREVIEW_USER,
     resendConfirmation: async () => {},
     logout: async () => setSignedIn(false),
