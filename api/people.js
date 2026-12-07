@@ -103,11 +103,15 @@ export default async function handler(
   }
 
   try {
-    const viewer =
-      await requireUser(req)
+    // Visitantes (sem login) podem ver vendedores; perfil de comprador
+    // continua só para quem entrou.
+    let viewer = null
 
-    if (!viewer) {
-      return unauthorized(res)
+    try {
+      viewer =
+        await requireUser(req)
+    } catch {
+      viewer = null
     }
 
     if (
@@ -138,6 +142,13 @@ export default async function handler(
           res,
           'Perfil não encontrado.'
         )
+      }
+
+      if (
+        !viewer &&
+        row.tipo !== 'vendedor'
+      ) {
+        return unauthorized(res)
       }
 
       const resumo =

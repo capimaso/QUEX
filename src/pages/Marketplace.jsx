@@ -305,11 +305,23 @@ export default function Marketplace() {
 
       {!canUseNearMe && (
         <p className="mt-2 text-sm text-gray-500">
-          Para usar “Perto de mim”, informe sua cidade e UF no{' '}
-          <Link to="/profile" className="font-medium text-brand underline">
-            seu perfil
-          </Link>
-          .
+          {user ? (
+            <>
+              Para usar “Perto de mim”, informe sua cidade e UF no{' '}
+              <Link to="/profile" className="font-medium text-brand underline">
+                seu perfil
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              Para usar “Perto de mim”,{' '}
+              <Link to="/login" className="font-medium text-brand underline">
+                entre na sua conta
+              </Link>
+              .
+            </>
+          )}
         </p>
       )}
 

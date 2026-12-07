@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   Fish,
   Flag,
-  LogIn,
   MapPin,
   Minus,
   Plus,
@@ -79,6 +78,12 @@ export default function ProductDetail({ aside = null }) {
   }, [id])
 
   const add = async () => {
+    // Visitante: vai para o login e volta para este produto depois.
+    if (!user) {
+      toast('Entre ou crie uma conta para comprar.')
+      return navigate('/login', { state: { from: location } })
+    }
+
     if (user?.role !== 'buyer') {
       return toast.error('Somente compradores podem adicionar itens ao carrinho.')
     }
@@ -253,7 +258,7 @@ export default function ProductDetail({ aside = null }) {
 
               {aside && <div className="mt-4 border-t border-gray-100 pt-4">{aside}</div>}
 
-              {isBuyer && (
+              {(isBuyer || !user) && (
                 <div className="mt-5 border-t border-gray-100 pt-5">
                   <p id="rotulo-quantidade" className="mb-2 text-[0.9375rem] font-medium text-gray-700">
                     {quantityLabel(product.unit)}
@@ -312,22 +317,12 @@ export default function ProductDetail({ aside = null }) {
               )}
 
               {!user && (
-                <div className="mt-5 border-t border-gray-100 pt-5">
-                  <Link
-                    to="/login"
-                    state={{ from: location }}
-                    className="btn-accent inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] px-5 text-base"
-                  >
-                    <LogIn className="h-5 w-5" aria-hidden="true" />
-                    Entrar para comprar
+                <p className="mt-3 text-[0.9375rem] text-gray-600">
+                  Para comprar, você entra na sua conta.{' '}
+                  <Link to="/register" className="font-semibold text-brand underline">
+                    Criar conta
                   </Link>
-                  <p className="mt-3 text-center text-[0.9375rem] text-gray-600">
-                    Ainda não tem conta?{' '}
-                    <Link to="/register" className="font-semibold text-brand underline">
-                      Criar conta
-                    </Link>
-                  </p>
-                </div>
+                </p>
               )}
 
               {user && !isBuyer && (

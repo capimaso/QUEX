@@ -11,6 +11,7 @@ import {
 } from 'react-router-dom'
 import {
   ChevronDown,
+  LogIn,
   LogOut,
   Menu,
   Package,
@@ -226,8 +227,28 @@ export default function NavBar({
               </Link>
             )}
 
-            <NotificationBell />
+            {user && <NotificationBell />}
 
+            {!user && (
+              <div className="hidden items-center gap-1.5 md:flex">
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  className="quex-press inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-[0.9375rem] font-semibold text-brand hover:bg-navy-50"
+                >
+                  <LogIn className="h-5 w-5" aria-hidden="true" />
+                  Entrar
+                </Link>
+                <Link
+                  to="/register"
+                  className="btn-accent quex-press inline-flex min-h-11 items-center rounded-[10px] px-4 text-[0.9375rem]"
+                >
+                  Criar conta
+                </Link>
+              </div>
+            )}
+
+            {user && (
             <div
               ref={menuRef}
               className="relative hidden md:block"
@@ -313,6 +334,7 @@ export default function NavBar({
                 </div>
               )}
             </div>
+            )}
 
             <button
               type="button"
@@ -371,6 +393,28 @@ export default function NavBar({
               )}
             </nav>
 
+            {!user && (
+              <div className="space-y-2 border-t border-gray-100 pt-4">
+                <Link
+                  to="/register"
+                  onClick={closeAll}
+                  className="btn-accent flex min-h-12 w-full items-center justify-center rounded-xl text-base"
+                >
+                  Criar conta
+                </Link>
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  onClick={closeAll}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-200 text-base font-semibold text-brand hover:bg-navy-50"
+                >
+                  <LogIn className="h-5 w-5" aria-hidden="true" />
+                  Entrar
+                </Link>
+              </div>
+            )}
+
+            {user && (
             <div className="border-t border-gray-100 pt-4">
               <div className="mb-2 flex items-center gap-3 px-3">
                 <Avatar src={user?.foto_url} name={user?.full_name} size={36} />
@@ -406,6 +450,7 @@ export default function NavBar({
                 </button>
               </div>
             </div>
+            )}
           </div>
         </div>
       )}
