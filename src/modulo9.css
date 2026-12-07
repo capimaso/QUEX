@@ -639,3 +639,15 @@ html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
 @media (prefers-reduced-motion: reduce) {
   .quex-img-fade { transition: none; }
 }
+
+/* Selo "Sem estoque" sobre a foto do card. Classes próprias para o modo escuro
+   legado (que repinta bg-white/text-gray-*) não deixar o selo escuro sobre escuro. */
+.quex-stock-overlay {
+  background: rgb(15 23 42 / 0.55);
+}
+
+.quex-stock-badge {
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
