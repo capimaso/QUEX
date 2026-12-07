@@ -26,7 +26,7 @@ export default function ProductCard({
   return (
     <Link
       to={`/product/${product.id}`}
-      className={`quex-card-motion group flex gap-3.5 overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 hover:border-navy-200 hover:shadow-lg sm:flex-col sm:gap-0 sm:p-0 ${className}`}
+      className={`quex-product-card group flex gap-3.5 overflow-hidden rounded-2xl bg-white p-3 sm:flex-col sm:gap-0 sm:p-0 ${className}`}
     >
       <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none">
         <ProductImage

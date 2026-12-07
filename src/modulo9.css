@@ -372,6 +372,55 @@ html[data-theme='dark'] .quex-parallax-image { opacity: 1 !important; filter: no
 
 .quex-card-motion:active { transform: scale(0.99); }
 
+/*
+  Card de anúncio: com o mouse em cima, sobe 3px devagar e ganha uma borda
+  na cor de foco. A borda fica aqui (e não em border-gray-200/hover:border-*)
+  porque o modo escuro legado repinta border-gray-* com !important.
+  O levantamento continua com "reduzir movimento" (pedido do produto): são
+  3px, só no hover, sem escala nem deslocamento lateral. O zoom da foto sai.
+*/
+.quex-product-card {
+  border: 1px solid rgb(var(--line));
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    border-color var(--dur-fast) ease;
+}
+
+.quex-product-card:focus-visible {
+  outline: none;
+  border-color: rgb(var(--focus));
+  box-shadow: 0 0 0 2px rgb(var(--focus));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quex-product-card:hover {
+    transform: translateY(-3px);
+    border-color: rgb(var(--focus));
+    box-shadow:
+      0 0 0 1px rgb(var(--focus)),
+      0 12px 24px -14px rgb(13 18 115 / 0.35);
+  }
+
+  .quex-product-card:hover .quex-card-image { transform: scale(1.03); }
+
+  .quex-product-card:active { transform: translateY(-1px); }
+}
+
+html[data-theme='dark'] .quex-product-card:hover {
+  box-shadow:
+    0 0 0 1px rgb(var(--focus)),
+    0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quex-product-card {
+    transition-duration: 260ms, 260ms, var(--dur-fast) !important;
+  }
+
+  .quex-product-card:hover .quex-card-image { transform: none !important; }
+}
+
 /* =========================================================
    Painéis, menus e modais
    ========================================================= */
