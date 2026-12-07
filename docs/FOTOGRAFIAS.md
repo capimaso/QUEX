@@ -22,7 +22,7 @@ Arte do logotipo enviada pela equipe do projeto (não é foto nem imagem gerada 
 | `public/assets/images/brand/logo-quex.{webp,png}` | Logotipo em fundo claro (`BrandMark`) |
 | `public/assets/images/brand/logo-quex-branca.{webp,png}` | Logotipo sobre foto, fundo escuro e modo escuro (`BrandMark`) |
 | `public/assets/images/brand/peixe-quex.{webp,png}` | Peixe inteiro nos ícones de carregamento pequenos (`.animate-spin`) |
-| `public/assets/images/brand/peixe-cauda.{webp,png}` e `peixe-corpo.{webp,png}` | Peixe em duas peças para nadar (`SwimmingFish`: carregamento e abertura) |
+| `public/assets/images/brand/peixe-cauda-junta.{webp,png}` (cauda recortada até além do cruzamento, para não abrir vão) e `peixe-corpo.{webp,png}` | Peixe em duas peças para nadar (`SwimmingFish`: carregamento e abertura) |
 | `public/assets/images/brand/logo-que.{webp,png}` e `logo-que-branca.{webp,png}` | "Qué" do logotipo, revelado na abertura (`BrandSplash`) |
 
 ## Fotos de produto (vendedores)

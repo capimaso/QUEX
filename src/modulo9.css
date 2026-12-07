@@ -59,11 +59,15 @@ html[data-theme='dark'] .quex-logo-dark {
   user-select: none;
 }
 
-/* Cauda: 28,69% da largura; abana a partir da junção com o corpo. */
+/*
+  Cauda: o recorte vai além do cruzamento do "X" (32,66% da largura, com o
+  cruzamento em 28,69%) e fica por baixo do corpo. Ao abanar em torno do
+  cruzamento, essa sobra preenche a junção e não abre vão entre as peças.
+*/
 .quex-fish-tail {
   left: 0;
-  width: 28.9%;
-  transform-origin: 100% 50%;
+  width: 32.66%;
+  transform-origin: 87.7% 51.85%;
   animation: quex-fish-tail 0.5s cubic-bezier(0.37, 0, 0.63, 1) -0.25s infinite alternate;
 }
 
@@ -83,8 +87,8 @@ html[data-theme='dark'] .quex-logo-dark {
 }
 
 @keyframes quex-fish-tail {
-  from { transform: rotate(12deg) scaleX(0.94); }
-  to { transform: rotate(-12deg) scaleX(1); }
+  from { transform: rotate(10deg); }
+  to { transform: rotate(-10deg); }
 }
 
 /* Ícones de carregamento pequenos (Loader2 com .animate-spin) */
@@ -119,8 +123,9 @@ html[data-theme='dark'] .quex-logo-dark {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Tela branca, como no vídeo de referência, também no modo escuro. */
-  background: #ffffff;
+  /* Branca como no vídeo de referência; no modo escuro, a cor de fundo do
+     tema (com "Qué" na versão branca). */
+  background: rgb(var(--surface));
   /* Fade lento e visível (FADE_MS em BrandSplash.jsx). */
   transition: opacity 1000ms cubic-bezier(0.45, 0, 0.25, 1);
 }
@@ -157,6 +162,15 @@ html[data-theme='dark'] .quex-logo-dark {
   transform: translateX(100%);
 }
 
+.quex-splash-que-dark { display: none !important; }
+html[data-theme='dark'] .quex-splash-que-light { display: none !important; }
+html[data-theme='dark'] .quex-splash-que-dark { display: block !important; }
+
+/* No modo escuro a abertura usa o logotipo todo branco, como o cabeçalho. */
+html[data-theme='dark'] .quex-splash .quex-fish {
+  filter: brightness(0) invert(1);
+}
+
 .quex-splash-que picture,
 .quex-splash-que img {
   display: block;
@@ -187,25 +201,9 @@ html[data-theme='dark'] .quex-logo-dark {
   to { transform: translateX(0); }
 }
 
-/* Versão sem deslocamento (redução de movimento): só a borda avança. */
-@keyframes quex-splash-wipe {
-  from { transform: translateX(-101%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes quex-splash-wipe-hold {
-  from { transform: translateX(101%); }
-  to { transform: translateX(0); }
-}
-
 @keyframes quex-splash-swim-in {
   from { transform: translateX(-93.43%); }
   to { transform: translateX(0); }
-}
-
-@keyframes quex-splash-appear {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .quex-splash[data-phase='reveal'] .quex-splash-que {
@@ -223,29 +221,10 @@ html[data-theme='dark'] .quex-logo-dark {
   transform: translateX(0);
 }
 
-.quex-splash[data-phase='static'] .quex-splash-que,
-.quex-splash[data-phase='static'] .quex-splash-que-inner,
-.quex-splash[data-phase='static'] .quex-splash-fish,
 .quex-splash[data-phase='fade'] .quex-splash-que,
 .quex-splash[data-phase='fade'] .quex-splash-que-inner,
 .quex-splash[data-phase='fade'] .quex-splash-fish {
   transform: translateX(0);
-}
-
-/*
-  Redução de movimento: o peixe surge no lugar dele (fade) e "Qué" é
-  revelado atrás da cauda; as letras não se deslocam, só a borda avança.
-*/
-.quex-splash[data-phase='static'] .quex-splash-fish {
-  animation: quex-splash-appear 320ms var(--ease-out) backwards;
-}
-
-.quex-splash[data-phase='static'] .quex-splash-que {
-  animation: quex-splash-wipe 900ms var(--splash-ease) 200ms backwards;
-}
-
-.quex-splash[data-phase='static'] .quex-splash-que-inner {
-  animation: quex-splash-wipe-hold 900ms var(--splash-ease) 200ms backwards;
 }
 
 .quex-splash[data-phase='fade'] {
@@ -255,6 +234,31 @@ html[data-theme='dark'] .quex-logo-dark {
 
 .quex-splash[data-phase='fade'] .quex-splash-logo {
   transform: scale(1.08);
+}
+
+/* Barrinha da aba ativa no menu (NavBar): desliza entre Produtos e
+   Vendedores. Base de 100px escalada para a largura do link. */
+.quex-nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: -11px;
+  width: 100px;
+  height: 2px;
+  border-radius: 9999px;
+  background: rgb(var(--brand));
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.quex-nav-indicator[data-visible='true'] {
+  opacity: 1;
+}
+
+.quex-nav-indicator[data-slide='true'] {
+  transition:
+    transform var(--dur-panel) var(--ease-out),
+    opacity var(--dur-fast) ease;
 }
 
 svg.animate-spin * {
@@ -531,20 +535,22 @@ html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
   }
 
   .quex-splash { transition-duration: 1000ms !important; }
-  .quex-splash-logo { transition: none !important; }
 
-  .quex-splash[data-phase='static'] .quex-splash-fish {
-    animation-duration: 320ms !important;
+  /* A abertura da marca toca inteira mesmo assim (pedido do produto):
+     é curta, acontece só ao abrir o site e não se repete. */
+  .quex-splash[data-phase='reveal'] .quex-splash-que,
+  .quex-splash[data-phase='reveal'] .quex-splash-que-inner,
+  .quex-splash[data-phase='reveal'] .quex-splash-fish {
+    animation-duration: 1150ms !important;
   }
 
-  .quex-splash[data-phase='static'] .quex-splash-que,
-  .quex-splash[data-phase='static'] .quex-splash-que-inner {
-    animation-duration: 900ms !important;
+  .quex-splash-logo { transition-duration: 1000ms !important; }
+
+  /* Deslocamento curto de uma linha de 2px que mostra a aba ativa. */
+  .quex-nav-indicator[data-slide='true'] {
+    transition-duration: var(--dur-panel), var(--dur-fast) !important;
   }
 
-  .quex-splash[data-phase='fade'] .quex-splash-logo {
-    transform: none;
-  }
 
   .quex-card-motion:hover,
   .quex-card-motion:active,
