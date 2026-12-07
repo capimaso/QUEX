@@ -381,6 +381,17 @@ html[data-theme='dark'] [class*='bg-[#0D1273]'] {
 }
 
 /* Alertas */
+/* Texto vermelho legível sobre os fundos escuros (selo, aviso, denúncia). */
+html[data-theme='dark'] .text-red-700,
+html[data-theme='dark'] .text-red-600,
+html[data-theme='dark'] .text-red-800 {
+  color: #fca5a5 !important;
+}
+
+html[data-theme='dark'] .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.45) !important;
+}
+
 html[data-theme='dark'] [class*='bg-red-50'] {
   background-color: rgba(127, 29, 29, 0.28) !important;
 }
