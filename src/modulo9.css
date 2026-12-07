@@ -119,25 +119,10 @@ html[data-theme='dark'] .quex-logo-dark {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(var(--surface));
-  transition: opacity 620ms var(--ease-out);
-}
-
-/* Tela branca da abertura (como no vídeo de referência), também no modo
-   escuro: entra num fade sobre a cor de fundo do carregamento. */
-.quex-splash::before {
-  content: '';
-  position: absolute;
-  inset: 0;
+  /* Tela branca, como no vídeo de referência, também no modo escuro. */
   background: #ffffff;
-  opacity: 0;
-  transition: opacity 280ms var(--ease-out);
-}
-
-.quex-splash[data-phase='reveal']::before,
-.quex-splash[data-phase='static']::before,
-.quex-splash[data-phase='fade']::before {
-  opacity: 1;
+  /* Fade lento e visível (FADE_MS em BrandSplash.jsx). */
+  transition: opacity 1000ms cubic-bezier(0.45, 0, 0.25, 1);
 }
 
 .quex-splash-logo {
@@ -145,7 +130,7 @@ html[data-theme='dark'] .quex-logo-dark {
   z-index: 1;
   width: min(78vw, 520px);
   aspect-ratio: 2140 / 587;
-  transition: transform 620ms var(--ease-out);
+  transition: transform 1000ms cubic-bezier(0.45, 0, 0.25, 1);
 }
 
 /*
@@ -263,18 +248,13 @@ html[data-theme='dark'] .quex-logo-dark {
   animation: quex-splash-wipe-hold 900ms var(--splash-ease) 200ms backwards;
 }
 
-.quex-splash[data-phase='fade'],
-.quex-splash[data-phase='quick-fade'] {
+.quex-splash[data-phase='fade'] {
   opacity: 0;
   pointer-events: none;
 }
 
-.quex-splash[data-phase='quick-fade'] {
-  transition-duration: 320ms;
-}
-
 .quex-splash[data-phase='fade'] .quex-splash-logo {
-  transform: scale(1.04);
+  transform: scale(1.08);
 }
 
 svg.animate-spin * {
@@ -550,9 +530,7 @@ html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
     animation-iteration-count: infinite !important;
   }
 
-  .quex-splash { transition-duration: 620ms !important; }
-  .quex-splash[data-phase='quick-fade'] { transition-duration: 320ms !important; }
-  .quex-splash::before { transition-duration: 280ms !important; }
+  .quex-splash { transition-duration: 1000ms !important; }
   .quex-splash-logo { transition: none !important; }
 
   .quex-splash[data-phase='static'] .quex-splash-fish {
