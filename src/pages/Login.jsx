@@ -6,6 +6,7 @@ import GoogleButton, { OrDivider } from '@/components/GoogleButton'
 import PasswordInput from '@/components/PasswordInput'
 import { Button, Input, Label } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import { playLoginSplash } from '@/components/BrandSplash'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -29,6 +30,7 @@ export default function Login() {
 
     try {
       await login(email.trim().toLowerCase(), password)
+      playLoginSplash()
       navigate(from, { replace: true })
     } catch (err) {
       setUnconfirmed(err.code === 'email_not_confirmed')

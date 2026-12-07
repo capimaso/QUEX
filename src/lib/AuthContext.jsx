@@ -12,6 +12,7 @@ import {
   isSupabaseConfigured,
   supabase,
 } from '@/lib/supabase'
+import { markLoginSplashPending } from '@/components/BrandSplash'
 
 const AuthContext = createContext(null)
 
@@ -185,6 +186,8 @@ export function AuthProvider({ children }) {
     })
 
   const loginWithGoogle = async () => {
+    // A volta do Google recarrega o app; a abertura toca no fim da carga.
+    markLoginSplashPending()
     const { error } =
       await supabase.auth.signInWithOAuth({
         provider: 'google',

@@ -91,7 +91,8 @@ Nada abaixo de 12px. Tudo em `rem`, então a preferência "Tamanho da fonte" (14
 
 | Componente | Arquivo | Regras |
 | --- | --- | --- |
-| Marca | `components/BrandMark.jsx` | Única fonte do logotipo (`public/assets/images/brand`). `inverted` sobre foto/escuro; no modo escuro troca sozinho para a versão branca. O peixe do logotipo é o carregamento (`LoadingFish`), nadando para cima e para baixo. |
+| Marca | `components/BrandMark.jsx` | Única fonte do logotipo (`public/assets/images/brand`). `inverted` sobre foto/escuro; no modo escuro troca sozinho para a versão branca. O peixe do logotipo é o carregamento (`LoadingFish` → `SwimmingFish`): sobe e desce girando no meio do corpo, com o nariz na direção do movimento e a cauda abanando. |
+| Abertura | `components/BrandSplash.jsx` | Carga inicial: peixe nadando no centro. Depois do login: o peixe nada até o lugar dele e revela "Qué" atrás da cauda; a tela some num fade. Use `playLoginSplash()` (login sem recarregar) ou `markLoginSplashPending()` (login que sai do site). |
 | Botão | `components/ui.jsx` `Button` | `primary` (coral), `secondary` (navy), `outline`, `ghost`, `danger`. Altura mínima de 44px (`md`) e de 48px (`lg`). |
 | Campo | `.input-base` | 48px de altura, borda `line-strong` (3:1), foco com borda navy + anel índigo. |
 | Card de produto | `components/products/ProductCard.jsx` | Foto → nome → atributos → preço + unidade → vendedor + cidade. Horizontal no celular. |
