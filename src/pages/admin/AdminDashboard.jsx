@@ -9,14 +9,18 @@ import {
   ChevronRight,
   CircleUserRound,
   Clock3,
+  Flag,
   Loader2,
   MessageSquareText,
+  Package,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
+  ShoppingBag,
   TicketCheck,
+  Trash2,
   UserRoundCog,
-  X,
   XCircle,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -31,12 +35,22 @@ import {
   replyAdminTicket,
   setAdminTicketStatus,
 } from '@/api/admin'
+import { listAdminMessageReports } from '@/api/module12'
+import {
+  deleteAdminUser,
+  listAdminOrders,
+  listAdminProducts,
+} from '@/api/module13'
+import TripleConfirmModal from '@/components/TripleConfirmModal'
+import Modal from '@/pages/admin/AdminModal'
+import AdminOrdersTab from '@/pages/admin/AdminOrdersTab'
+import AdminProductsTab from '@/pages/admin/AdminProductsTab'
+import AdminReportsTab from '@/pages/admin/AdminReportsTab'
 import {
   Badge,
   Button,
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
@@ -147,63 +161,6 @@ function AccessBadge({ level }) {
   )
 }
 
-function Modal({
-  title,
-  subtitle,
-  onClose,
-  children,
-  wide = false,
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 px-4 py-6"
-      onMouseDown={event => {
-        if (
-          event.target ===
-          event.currentTarget
-        ) {
-          onClose()
-        }
-      }}
-    >
-      <div
-        className={`max-h-[90vh] w-full overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl ${
-          wide
-            ? 'max-w-4xl'
-            : 'max-w-xl'
-        }`}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
-          <div>
-            <h2 className="text-xl font-heading font-bold text-[#0D1273]">
-              {title}
-            </h2>
-
-            {subtitle && (
-              <p className="mt-1 text-sm text-gray-500">
-                {subtitle}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Fechar"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="max-h-[calc(90vh-80px)] overflow-y-auto p-5">
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function AdminDashboard() {
   const { user } = useAuth()
 
@@ -216,6 +173,17 @@ export default function AdminDashboard() {
     useState([])
   const [users, setUsers] =
     useState([])
+  const [reports, setReports] =
+    useState([])
+  const [products, setProducts] =
+    useState([])
+  const [orders, setOrders] =
+    useState([])
+
+  const [deleteTarget, setDeleteTarget] =
+    useState(null)
+  const [deleting, setDeleting] =
+    useState(false)
 
   const [loading, setLoading] =
     useState(true)
@@ -297,6 +265,28 @@ export default function AdminDashboard() {
       setTickets(ticketRows)
       setClaims(claimRows)
       setUsers(userRows)
+
+      // Denúncias, anúncios e pedidos: uma falha aqui não derruba o painel.
+      const [reportRows, productRows, orderRows] =
+        await Promise.allSettled([
+          listAdminMessageReports(),
+          listAdminProducts(),
+          listAdminOrders(),
+        ])
+
+      if (reportRows.status === 'fulfilled') setReports(reportRows.value)
+      if (productRows.status === 'fulfilled') setProducts(productRows.value)
+      if (orderRows.status === 'fulfilled') setOrders(orderRows.value)
+
+      const failed = [reportRows, productRows, orderRows].find(
+        item => item.status === 'rejected'
+      )
+      if (failed) {
+        toast.error(
+          failed.reason?.message ||
+            'Parte do painel não carregou. Tente atualizar.'
+        )
+      }
     } catch (error) {
       toast.error(
         error.message ||
@@ -531,6 +521,45 @@ export default function AdminDashboard() {
     }
   }
 
+  // Mesmas regras do servidor: ninguém exclui a própria conta nem o CEO;
+  // ADM também não exclui outro ADM.
+  const canDeleteUser = target => {
+    if (!target) return false
+    if (Number(target.id) === Number(user?.id)) return false
+
+    const targetLevel = String(
+      target.nivel_acesso || 'comum'
+    ).toLowerCase()
+
+    if (targetLevel === 'ceo') return false
+    if (accessLevel === 'adm' && targetLevel === 'adm') return false
+
+    return true
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+
+    setDeleting(true)
+
+    try {
+      await deleteAdminUser(deleteTarget.id)
+      toast.success(
+        'Perfil excluído e dados pessoais anonimizados.'
+      )
+      setDeleteTarget(null)
+      setSelectedUser(null)
+      await loadAll(true)
+    } catch (error) {
+      toast.error(
+        error.message ||
+          'Não foi possível excluir o perfil.'
+      )
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const approveClaim = async () => {
     if (!selectedClaim?.id) return
 
@@ -585,24 +614,45 @@ export default function AdminDashboard() {
     }
   }
 
+  // Contadores: tickets mostram os que ainda esperam resposta.
   const tabs = [
     {
       id: 'tickets',
       label: 'Tickets de Suporte',
       icon: MessageSquareText,
-      count: tickets.length,
+      count: ticketCounts.aberto,
+      countLabel: 'sem resposta',
+    },
+    {
+      id: 'reports',
+      label: 'Denúncias',
+      icon: Flag,
+      count: reports.length,
     },
     {
       id: 'claims',
       label: 'Reivindicações de CPF',
       icon: TicketCheck,
       count: pendingClaims,
+      countLabel: 'pendentes',
     },
     {
       id: 'users',
       label: 'Usuários',
       icon: UserRoundCog,
       count: users.length,
+    },
+    {
+      id: 'products',
+      label: 'Anúncios',
+      icon: Package,
+      count: products.length,
+    },
+    {
+      id: 'orders',
+      label: 'Pedidos',
+      icon: ShoppingBag,
+      count: orders.length,
     },
   ]
 
@@ -629,7 +679,7 @@ export default function AdminDashboard() {
             </h1>
 
             <p className="mt-2 text-gray-500">
-              Atendimento, reivindicações e gerenciamento de usuários do QUÉX.
+              Atendimento, denúncias, usuários, anúncios e pedidos do QUÉX.
             </p>
           </div>
 
@@ -675,7 +725,7 @@ export default function AdminDashboard() {
 
         <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
           <div className="border-b border-gray-100 p-3">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div className="flex flex-wrap gap-2">
                 {tabs.map(tab => {
                   const Icon = tab.icon
@@ -690,13 +740,13 @@ export default function AdminDashboard() {
                         setActiveTab(tab.id)
                         setSearch('')
                       }}
-                      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
                         active
                           ? 'bg-[#0D1273] text-white'
-                          : 'text-gray-600 hover:bg-[#5A5FBF]/10 hover:text-[#0D1273]'
+                          : 'text-gray-600 hover:bg-navy-50 hover:text-brand'
                       }`}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                       {tab.label}
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${
@@ -704,15 +754,19 @@ export default function AdminDashboard() {
                             ? 'bg-white/15'
                             : 'bg-gray-100'
                         }`}
+                        title={tab.countLabel ? `${tab.count} ${tab.countLabel}` : undefined}
                       >
                         {tab.count}
+                        {tab.countLabel && (
+                          <span className="sr-only"> {tab.countLabel}</span>
+                        )}
                       </span>
                     </button>
                   )
                 })}
               </div>
 
-              <div className="relative w-full lg:w-72">
+              <div className="relative w-full xl:w-72">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
                   className="pl-10"
@@ -742,7 +796,7 @@ export default function AdminDashboard() {
                     onClick={() =>
                       openTicket(ticket.id)
                     }
-                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-[#5A5FBF]/5"
+                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-navy-50"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A5FBF]/10 text-[#0D1273]">
                       <MessageSquareText className="h-5 w-5" />
@@ -772,6 +826,29 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {activeTab === 'reports' && (
+            <AdminReportsTab
+              reports={reports}
+              search={search}
+              onChanged={() => loadAll(true)}
+            />
+          )}
+
+          {activeTab === 'products' && (
+            <AdminProductsTab
+              products={products}
+              search={search}
+              onChanged={() => loadAll(true)}
+            />
+          )}
+
+          {activeTab === 'orders' && (
+            <AdminOrdersTab
+              orders={orders}
+              search={search}
+            />
+          )}
+
           {activeTab === 'claims' && (
             <div className="divide-y divide-gray-100">
               {filteredClaims.length === 0 ? (
@@ -787,7 +864,7 @@ export default function AdminDashboard() {
                       setSelectedClaim(claim)
                       setRejectionReason('')
                     }}
-                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-[#5A5FBF]/5"
+                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-navy-50"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                       <TicketCheck className="h-5 w-5" />
@@ -833,7 +910,7 @@ export default function AdminDashboard() {
                       setConfirmBan(false)
                       setBanReason('')
                     }}
-                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-[#5A5FBF]/5"
+                    className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-navy-50"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A5FBF]/10 text-[#0D1273]">
                       <CircleUserRound className="h-5 w-5" />
@@ -879,23 +956,36 @@ export default function AdminDashboard() {
         >
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-wide text-gray-400">Status</p>
-              <p className="mt-1 text-sm font-medium text-[#0D1273]">
-                {TICKET_STATUS_LABELS[selectedTicket.ticket.status]}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-500">Status</span>
+                <Badge className={ticketStatusClass(selectedTicket.ticket.status)}>
+                  {TICKET_STATUS_LABELS[selectedTicket.ticket.status] || selectedTicket.ticket.status}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                Vira "Respondido" sozinho quando você responde e volta para "Aberto" quando o usuário escreve.
               </p>
             </div>
 
-            <Select
-              className="sm:w-52"
-              value={selectedTicket.ticket.status}
-              onChange={event =>
-                changeTicketStatus(event.target.value)
-              }
-            >
-              <option value="aberto">Aberto</option>
-              <option value="respondido">Respondido</option>
-              <option value="fechado">Fechado</option>
-            </Select>
+            {selectedTicket.ticket.status === 'fechado' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => changeTicketStatus('aberto')}
+              >
+                <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                Reabrir ticket
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => changeTicketStatus('fechado')}
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                Fechar ticket
+              </Button>
+            )}
           </div>
 
           <div className="flex h-[600px] max-h-[70vh] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-[#efeae2] admin-chat-area">
@@ -913,25 +1003,6 @@ export default function AdminDashboard() {
               </p>
             </div>
 
-            <Select
-              className="w-40"
-              value={selectedTicket.ticket.status}
-              onChange={event =>
-                changeTicketStatus(event.target.value)
-              }
-            >
-              <option value="aberto">
-                Aberto
-              </option>
-
-              <option value="respondido">
-                Respondido
-              </option>
-
-              <option value="fechado">
-                Fechado
-              </option>
-            </Select>
           </div>
 
           {/* HISTÓRICO */}
@@ -1145,8 +1216,37 @@ export default function AdminDashboard() {
                   : 'Este usuário não pode ser banido por esta conta.'}
             </div>
           )}
+
+          {canDeleteUser(selectedUser) && !confirmBan && (
+            <div className="mt-5 flex flex-col gap-3 rounded-xl border border-red-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-gray-600">
+                Excluir o perfil apaga a conta e anonimiza os dados pessoais.
+              </p>
+              <Button
+                variant="danger"
+                className="shrink-0 whitespace-nowrap"
+                onClick={() => setDeleteTarget(selectedUser)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                Excluir perfil
+              </Button>
+            </div>
+          )}
         </Modal>
       )}
+
+      <TripleConfirmModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        loading={deleting}
+        title="Excluir Perfil"
+        subject={
+          deleteTarget
+            ? `o perfil de ${deleteTarget.nome}`
+            : 'este perfil'
+        }
+      />
 
       {selectedClaim && (
         <Modal
