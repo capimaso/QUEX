@@ -51,8 +51,11 @@ html[data-theme='dark'] .quex-logo-dark {
   height: 100%;
 }
 
+.quex-fish-tail picture,
+.quex-fish-body picture,
 .quex-fish-tail img,
 .quex-fish-body img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -60,14 +63,14 @@ html[data-theme='dark'] .quex-logo-dark {
 }
 
 /*
-  Cauda: o recorte vai além do cruzamento do "X" (32,66% da largura, com o
-  cruzamento em 28,69%) e fica por baixo do corpo. Ao abanar em torno do
-  cruzamento, essa sobra preenche a junção e não abre vão entre as peças.
+  Cauda: até o cruzamento do "X" (28,69% da largura) mais um círculo em
+  volta do cruzamento (33,47% no total), por baixo do corpo. Gira no centro
+  desse círculo, então ele cobre a junção sem mudar de forma e sem pontas.
 */
 .quex-fish-tail {
   left: 0;
-  width: 32.66%;
-  transform-origin: 87.7% 51.85%;
+  width: 33.47%;
+  transform-origin: 85.6% 51.85%;
   animation: quex-fish-tail 0.5s cubic-bezier(0.37, 0, 0.63, 1) -0.25s infinite alternate;
 }
 
@@ -75,6 +78,18 @@ html[data-theme='dark'] .quex-logo-dark {
   left: 28.69%;
   width: 71.31%;
 }
+
+/* Interior do peixe na cor do fundo (SwimmingFish filled). */
+.quex-fish-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--fish-fill, transparent);
+  -webkit-mask: var(--fish-mask) center / 100% 100% no-repeat;
+  mask: var(--fish-mask) center / 100% 100% no-repeat;
+}
+
+.quex-fish-fill-tail { --fish-mask: url('/assets/images/brand/peixe-cauda-silhueta.png'); }
+.quex-fish-fill-body { --fish-mask: url('/assets/images/brand/peixe-corpo-silhueta.png'); }
 
 @keyframes quex-fish-heave {
   from { transform: translateY(10%); }
@@ -117,6 +132,8 @@ html[data-theme='dark'] .quex-logo-dark {
 
 .quex-splash {
   --splash-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Interior do peixe na cor do fundo: esconde as letras atrás dele. */
+  --fish-fill: rgb(var(--surface));
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -139,27 +156,35 @@ html[data-theme='dark'] .quex-logo-dark {
 }
 
 /*
-  "Qué" sai de trás da cauda, como no vídeo de referência: a borda da
-  máscara (overflow hidden) acompanha a cauda enquanto o peixe nada para a
-  direita, e as letras deslizam para a esquerda até o lugar delas.
-  No início a borda está na cauda do peixe centralizado (32,57% do
-  logotipo = 50,07% da largura de "Qué"), por isso -49,93%.
+  "Qué" sai de trás da cauda, como no vídeo de referência.
+  A máscara anda junto com o peixe (mesma distância e curva) e termina
+  num degradê suave que fica sempre por baixo da cauda: as letras vão
+  aparecendo aos poucos de trás do peixe, sem linha reta no vazio. O
+  interior do peixe (--fish-fill) esconde o que passa por trás dele.
+
+  Medidas em % do logotipo: "Qué" tem 65,05; o degradê tem 13,9 (vai da
+  ponta da cauda até um pouco dentro do corpo); a máscara tem 78,95.
+  O peixe anda 32,57, então a máscara começa em -32,57/78,95 = -41,25%.
+  As letras começam escondidas, à direita do degradê: +121,5% da largura
+  delas em relação à máscara.
 */
 .quex-splash-que {
   position: absolute;
   left: 0;
   top: 0;
-  width: 65.05%;
+  width: 78.95%;
   height: 100%;
   overflow: hidden;
-  transform: translateX(-49.93%);
+  -webkit-mask-image: linear-gradient(to right, #000 82.39%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 82.39%, transparent 100%);
+  transform: translateX(-41.25%);
 }
 
 .quex-splash-que-inner {
   display: block;
-  width: 100%;
+  width: 82.39%;
   height: 100%;
-  transform: translateX(100%);
+  transform: translateX(121.5%);
 }
 
 .quex-splash-que-dark { display: none !important; }
@@ -167,7 +192,7 @@ html[data-theme='dark'] .quex-splash-que-light { display: none !important; }
 html[data-theme='dark'] .quex-splash-que-dark { display: block !important; }
 
 /* No modo escuro a abertura usa o logotipo todo branco, como o cabeçalho. */
-html[data-theme='dark'] .quex-splash .quex-fish {
+html[data-theme='dark'] .quex-splash .quex-fish picture {
   filter: brightness(0) invert(1);
 }
 
@@ -192,12 +217,12 @@ html[data-theme='dark'] .quex-splash .quex-fish {
 /* Keyframes (e não transition): a revelação sempre parte do peixe no
    centro, mesmo que a tela já monte direto na fase "reveal". */
 @keyframes quex-splash-mask-in {
-  from { transform: translateX(-49.93%); }
+  from { transform: translateX(-41.25%); }
   to { transform: translateX(0); }
 }
 
 @keyframes quex-splash-letters-out {
-  from { transform: translateX(100%); }
+  from { transform: translateX(121.5%); }
   to { transform: translateX(0); }
 }
 

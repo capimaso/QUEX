@@ -120,7 +120,7 @@ export default function BrandSplash({ loading }) {
         </div>
 
         <div className="quex-splash-fish">
-          <SwimmingFish className="h-full w-full" />
+          <SwimmingFish className="h-full w-full" filled />
         </div>
       </div>
     </div>
