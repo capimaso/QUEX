@@ -161,6 +161,11 @@ export default function Marketplace() {
           return true
         })
         .sort((a, b) => {
+          // Sem estoque sempre no fim, em qualquer ordenação.
+          const soldOut = item => Number(Number(item.quantity) <= 0)
+          const stockDiff = soldOut(a) - soldOut(b)
+          if (stockDiff !== 0) return stockDiff
+
           const price = item => Number(item.effective_price ?? item.price)
           if (sortBy === 'price_asc') return price(a) - price(b)
           if (sortBy === 'price_desc') return price(b) - price(a)
