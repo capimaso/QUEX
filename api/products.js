@@ -596,6 +596,16 @@ export default async function handler(
           nearMe
         )
 
+      // Sem estoque sempre no fim da lista; a ordem entre os demais não muda.
+      const outOfStock =
+        product =>
+          Number(product.quantity) <= 0
+
+      products = [
+        ...products.filter(product => !outOfStock(product)),
+        ...products.filter(outOfStock),
+      ]
+
       return ok(res, {
         products,
       })
