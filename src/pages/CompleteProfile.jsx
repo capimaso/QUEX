@@ -14,6 +14,8 @@ import {
 import AddressFields from '@/components/AddressFields'
 import PolicyConsent, { POLICY_CONSENT_ERROR } from '@/components/PolicyConsent'
 import AuthLayout from '@/components/AuthLayout'
+import SignupsClosed from '@/components/SignupsClosed'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 import DeliverySetupFields from '@/components/DeliverySetupFields'
 import VerifiedDocumentField from '@/components/VerifiedDocumentField'
 import {
@@ -43,6 +45,7 @@ export default function CompleteProfile() {
     logout,
   } = useAuth()
 
+  const [invited, setInvited] = useState(SIGNUPS_OPEN)
   const [role, setRole] = useState('buyer')
 
   const [form, setForm] = useState({
@@ -130,6 +133,15 @@ export default function CompleteProfile() {
 
   if (!needsProfile) {
     return <Navigate to="/login" replace />
+  }
+
+  if (!invited) {
+    return (
+      <SignupsClosed
+        onInvite={() => setInvited(true)}
+        onLeave={logout}
+      />
+    )
   }
 
   const validate = () => {

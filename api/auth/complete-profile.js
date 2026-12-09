@@ -19,6 +19,7 @@ import {
   verifyProfileAddress,
 } from '../_lib/accounts.js'
 import { ViaCepError } from '../_lib/viacep.js'
+import { SIGNUPS_CLOSED, signupAllowed } from '../_lib/launch.js'
 import {
   DocumentVerificationError,
   verifyDocument,
@@ -45,6 +46,10 @@ export default async function handler(req, res) {
       return ok(res, {
         user: await buildPublicUser(usuario, extras),
       })
+    }
+
+    if (!signupAllowed(authUser.email)) {
+      return json(res, 403, SIGNUPS_CLOSED)
     }
 
     if (!authUser.email_confirmed_at) {
