@@ -31,6 +31,7 @@ import {
   Textarea,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import { submitOnEnter } from '@/lib/keyboard'
 
 function formatDate(value) {
   if (!value) return ''
@@ -331,6 +332,8 @@ export default function ChatPage() {
                   onChange={event =>
                     setMessage(event.target.value)
                   }
+                  onKeyDown={submitOnEnter}
+                  enterKeyHint="send"
                   placeholder="Digite uma mensagem..."
                   className="min-h-[48px] resize-none"
                 />

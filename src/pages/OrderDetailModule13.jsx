@@ -21,7 +21,9 @@ import {
   getOrder,
 } from '@/api/commerce'
 import { listChats } from '@/api/module12'
+import BuyerCancelOrder from '@/components/BuyerCancelOrder'
 import LoadingFish from '@/components/LoadingFish'
+import OrderTracker from '@/components/OrderTracker'
 import OrderReviewAction from '@/components/OrderReviewAction'
 import OrderStatusBadge from '@/components/OrderStatusBadge'
 import {
@@ -118,7 +120,11 @@ export default function OrderDetailModule13() {
   }
 
   const isCash = order.payment?.method === 'dinheiro'
-  const payStatus = paymentStatus(order.payment?.status)
+  const payStatus =
+    order.status === 'cancelado' && order.payment?.status === 'pendente'
+      ? { label: 'Cancelado', tone: 'bg-gray-100 text-gray-700' }
+      : paymentStatus(order.payment?.status)
+  const deliveries = order.deliveries || []
 
   const confirmPayment = async () => {
     if (!order.payment?.gateway_id) {
@@ -181,6 +187,31 @@ export default function OrderDetailModule13() {
 
         <OrderStatusBadge status={order.status} />
       </div>
+
+      <section
+        aria-labelledby="acompanhe-pedido"
+        className="mb-6 rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="acompanhe-pedido" className="sr-only">
+          Acompanhe o pedido
+        </h2>
+
+        {deliveries.length > 0 ? (
+          <div className="divide-y divide-line">
+            {deliveries.map(delivery => (
+              <div key={delivery.id} className="py-5 first:pt-0 last:pb-0">
+                <OrderTracker
+                  status={delivery.status}
+                  type={delivery.type}
+                  title={deliveries.length > 1 ? delivery.seller_name : ''}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <OrderTracker status={order.status} type="entrega" />
+        )}
+      </section>
 
       {order.status === 'aguardando_pagamento' &&
         order.payment?.status === 'pendente' && (
@@ -446,6 +477,15 @@ export default function OrderDetailModule13() {
                 )}
             </dl>
           </div>
+
+          {order.status !== 'cancelado' && order.status !== 'entregue' && (
+            <div className="mt-5 border-t border-gray-100 pt-4">
+              <BuyerCancelOrder
+                order={order}
+                onUpdated={updated => setOrder(updated)}
+              />
+            </div>
+          )}
 
           {order.status === 'entregue' && (
             <div className="mt-5">

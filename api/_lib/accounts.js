@@ -2,6 +2,7 @@ import { insertOne, selectOne, deleteWhere } from './db.js'
 import { onlyDigits, validarCPF, validarCNPJ } from './documents.js'
 import { lookupCep, buildStoredAddress } from './viacep.js'
 import { tryGeocodeAddress } from './geocoding.js'
+import { loadPolicies, versionStamp } from './policies.js'
 
 export const SENHA_MARCADOR = '!supabase-auth'
 
@@ -173,6 +174,13 @@ export function validateProfile(body) {
     return { error: 'O bairro pode ter no máximo 120 caracteres.' }
   }
 
+  if (body.accept_policies !== true) {
+    return {
+      error:
+        'Para criar a conta, leia e aceite os Termos de Uso, a Política de Privacidade e a Política de Reembolso.',
+    }
+  }
+
   return {
     value: {
       role,
@@ -283,6 +291,8 @@ export async function createAccount({
       ? profile.name
       : tradeName
 
+  const policies = await loadPolicies()
+
   const usuario = await insertOne('usuario', {
     nome: accountName,
     email,
@@ -310,6 +320,10 @@ export async function createAccount({
     // O CPF usa o nome digitado e validado pelo backend.
     nome_imutavel: false,
     verificacao_pendente: pending,
+    // O cadastro só passa com a caixa de aceite marcada (validateProfile).
+    aceitou_politicas: true,
+    politicas_aceitas_em: new Date().toISOString(),
+    politicas_versao_aceita: versionStamp(policies),
   })
 
   try {

@@ -41,6 +41,7 @@ export default defineConfig({
         replacement: path.resolve(root, 'scripts/design-preview/AuthContext.preview.jsx'),
       },
       { find: '@', replacement: path.resolve(root, 'src') },
+      { find: /^(canvg|html2canvas|dompurify)$/, replacement: path.resolve(root, 'src/lib/pdfOptionalStub.js') },
     ],
   },
   server: {

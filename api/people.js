@@ -89,6 +89,81 @@ function mapPerson(
   }
 }
 
+/*
+  Avaliações recebidas por um vendedor, sem identificar quem avaliou: só a
+  nota, o comentário, a data e os produtos daquele vendedor no pedido.
+*/
+async function listSellerReviews(req, res) {
+  const id = Number(req.query?.id)
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return badRequest(res, 'Perfil inválido.')
+  }
+
+  const seller = await selectOne(
+    'perfil_publico',
+    `id=eq.${id}&tipo=eq.vendedor`
+  )
+
+  if (!seller) {
+    return notFound(res, 'Vendedor não encontrado.')
+  }
+
+  const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 20, 1), 50)
+  const offset = Math.max(parseInt(req.query?.offset, 10) || 0, 0)
+
+  const rows = await supabaseRequest(
+    `/avaliacao?select=id,pedido_id,nota,comentario,data_criacao&avaliado_id=eq.${id}&order=data_criacao.desc,id.desc&limit=${limit + 1}&offset=${offset}`
+  )
+
+  const page = (rows || []).slice(0, limit)
+  const orderIds = [...new Set(page.map(row => Number(row.pedido_id)))]
+
+  const items = orderIds.length
+    ? await supabaseRequest(
+        `/pedido_item?select=pedido_id,produto_id&pedido_id=in.(${orderIds.join(',')})&order=id.asc`
+      )
+    : []
+
+  const productIds = [
+    ...new Set((items || []).map(item => Number(item.produto_id)).filter(Boolean)),
+  ]
+
+  const products = productIds.length
+    ? await supabaseRequest(
+        `/produto?select=id,nome,vendedor_id&id=in.(${productIds.join(',')})`
+      )
+    : []
+
+  const sellerProducts = new Map(
+    (products || [])
+      .filter(product => Number(product.vendedor_id) === id)
+      .map(product => [Number(product.id), product.nome || 'Produto'])
+  )
+
+  const productsByOrder = new Map()
+  for (const item of items || []) {
+    const name = sellerProducts.get(Number(item.produto_id))
+    if (!name) continue
+    const list = productsByOrder.get(Number(item.pedido_id)) || []
+    if (!list.includes(name)) list.push(name)
+    productsByOrder.set(Number(item.pedido_id), list)
+  }
+
+  return ok(res, {
+    reviews: page.map(row => ({
+      id: Number(row.id),
+      rating: Number(row.nota),
+      comment: String(row.comentario || '').trim(),
+      created_at: row.data_criacao,
+      products: productsByOrder.get(Number(row.pedido_id)) || [],
+    })),
+    has_more: (rows || []).length > limit,
+    offset,
+    limit,
+  })
+}
+
 export default async function handler(
   req,
   res
@@ -112,6 +187,10 @@ export default async function handler(
         await requireUser(req)
     } catch {
       viewer = null
+    }
+
+    if (req.query?.resource === 'reviews') {
+      return listSellerReviews(req, res)
     }
 
     if (

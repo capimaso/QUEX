@@ -22,6 +22,7 @@ export default function Footer() {
             <Link to="/sellers" className={link}>Vendedores</Link>
             <Link to="/privacy" className={link}>Política de Privacidade</Link>
             <Link to="/terms" className={link}>Termos de Uso</Link>
+            <Link to="/refund" className={link}>Política de Reembolso</Link>
           </nav>
         </div>
 

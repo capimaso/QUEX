@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import AuthLayout from '@/components/AuthLayout'
 import AddressFields from '@/components/AddressFields'
+import PolicyConsent, { POLICY_CONSENT_ERROR } from '@/components/PolicyConsent'
 import CpfClaimModal from '@/components/CpfClaimModal'
 import DeliverySetupFields from '@/components/DeliverySetupFields'
 import GoogleButton, { OrDivider } from '@/components/GoogleButton'
@@ -68,6 +69,7 @@ export default function Register() {
   const [cepValid, setCepValid] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [acceptPolicies, setAcceptPolicies] = useState(false)
   const [claimAvailable, setClaimAvailable] = useState(false)
   const [claimOpen, setClaimOpen] = useState(false)
 
@@ -258,6 +260,10 @@ export default function Register() {
       return setError(problem)
     }
 
+    if (!acceptPolicies) {
+      return setError(POLICY_CONSENT_ERROR)
+    }
+
     setError('')
     setClaimAvailable(false)
     setLoading(true)
@@ -269,6 +275,7 @@ export default function Register() {
         ...form,
         email,
         role,
+        accept_policies: true,
       })
 
       if (result.verification_warning) {
@@ -516,6 +523,12 @@ export default function Register() {
             }}
             onChange={setAddress}
             onValidityChange={setCepValid}
+            disabled={loading}
+          />
+
+          <PolicyConsent
+            checked={acceptPolicies}
+            onChange={setAcceptPolicies}
             disabled={loading}
           />
 

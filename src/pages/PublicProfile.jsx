@@ -19,6 +19,7 @@ import StarRating from '@/components/StarRating'
 import RatingBars from '@/components/RatingBars'
 import ProductCard from '@/components/products/ProductCard'
 import ReportModal from '@/components/ReportModal'
+import SellerReviews from '@/components/SellerReviews'
 import { Badge, Button } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
 import { getPerson, listProducts } from '@/api/data'
@@ -34,6 +35,7 @@ export default function PublicProfile() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
+  const [tab, setTab] = useState('products')
 
   useEffect(() => {
     let active = true
@@ -41,6 +43,7 @@ export default function PublicProfile() {
     setError('')
     setPerson(null)
     setProducts([])
+    setTab('products')
 
     getPerson(id)
       .then(async item => {
@@ -218,25 +221,56 @@ export default function PublicProfile() {
 
         {isSeller && (
           <div className="mt-8">
-            <h2 className="mb-4 text-xl font-heading font-bold text-[#0D1273]">
-              Produtos
-            </h2>
+            <div role="tablist" aria-label="Conteúdo do vendedor" className="mb-4 flex gap-2 border-b border-line">
+              {[
+                { key: 'products', label: 'Produtos', count: products.length },
+                { key: 'reviews', label: 'Avaliações', count: person.rating.count },
+              ].map(item => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  id={`seller-tab-${item.key}`}
+                  aria-selected={tab === item.key}
+                  aria-controls={`seller-panel-${item.key}`}
+                  onClick={() => setTab(item.key)}
+                  className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-3 font-heading text-lg font-bold transition-colors ${
+                    tab === item.key
+                      ? 'border-brand text-brand'
+                      : 'border-transparent text-gray-500 hover:text-brand'
+                  }`}
+                >
+                  {item.label}
+                  <span className="rounded-full bg-navy-50 px-2 py-0.5 font-body text-xs font-semibold text-brand">
+                    {item.count}
+                  </span>
+                </button>
+              ))}
+            </div>
 
-            {products.length === 0 ? (
-              <div className="rounded-2xl border border-gray-100 bg-white py-12 text-center text-gray-400">
-                <Fish className="mx-auto mb-2 h-8 w-8" />
-                <p>Nenhum produto à venda no momento.</p>
-              </div>
-            ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map(product => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                  />
-                ))}
-              </div>
-            )}
+            <div
+              role="tabpanel"
+              id={`seller-panel-${tab}`}
+              aria-labelledby={`seller-tab-${tab}`}
+            >
+              {tab === 'reviews' ? (
+                <SellerReviews sellerId={person.id} />
+              ) : products.length === 0 ? (
+                <div className="rounded-2xl border border-gray-100 bg-white py-12 text-center text-gray-400">
+                  <Fish className="mx-auto mb-2 h-8 w-8" />
+                  <p>Nenhum produto à venda no momento.</p>
+                </div>
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {products.map(product => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -114,6 +114,9 @@ export function publicUser(user, extras = {}) {
     legal_name: user.razao_social || '',
     name_immutable: Boolean(user.nome_imutavel),
     verification_pending: Boolean(user.verificacao_pendente),
+    // Sem a coluna (antes da migration do módulo 18) ninguém é bloqueado.
+    policies_accepted: user.aceitou_politicas !== false,
+    policies_accepted_at: user.politicas_aceitas_em || null,
     ...extras,
   }
 }

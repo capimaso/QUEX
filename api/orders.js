@@ -1448,6 +1448,74 @@ async function sellerCancelOrder(req, res) {
   })
 }
 
+// O comprador cancela o pedido inteiro enquanto nada saiu para entrega:
+// aguardando pagamento, pago, em preparo ou pronto. O motivo é opcional.
+async function buyerCancelOrder(req, res) {
+  if (req.method !== 'POST') {
+    return methodNotAllowed(res, ['POST'])
+  }
+
+  const user = await requireUser(req)
+  if (!user) return unauthorized(res)
+
+  const body = readBody(req)
+  const orderId = Number(body.pedido_id)
+  const reason = clean(body.motivo ?? body.reason)
+
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return badRequest(res, 'Pedido inválido.')
+  }
+
+  if (reason.length > 500) {
+    return badRequest(res, 'O motivo pode ter no máximo 500 caracteres.')
+  }
+
+  const order = await selectOne(
+    'pedido',
+    `id=eq.${encodeURIComponent(orderId)}`
+  )
+
+  if (!order || Number(order.comprador_id) !== Number(user.id)) {
+    return notFound(res, 'Pedido não encontrado ou não pertence à sua conta.')
+  }
+
+  if (order.status === 'cancelado') {
+    return badRequest(res, 'Este pedido já foi cancelado.')
+  }
+
+  try {
+    await supabaseRpc('cancelar_pedido_comprador', {
+      p_pedido_id: orderId,
+      p_comprador_id: Number(user.id),
+      p_motivo: reason || null,
+    })
+  } catch (error) {
+    if (error.status === 404 || /cancelar_pedido_comprador/.test(error.message || '')) {
+      return serverError(res, {
+        status: 503,
+        message: 'O cancelamento ainda não está disponível. Tente mais tarde.',
+      })
+    }
+
+    if (error.status === 400 || error.status === 403) {
+      return badRequest(res, error.message)
+    }
+
+    throw error
+  }
+
+  const freshOrder = await selectOne(
+    'pedido',
+    `id=eq.${encodeURIComponent(orderId)}`
+  )
+
+  const enriched = await buildOrders([freshOrder], user)
+
+  return ok(res, {
+    order: enriched[0],
+  })
+}
+
 // action 'reject': rejeita (com motivo opcional) e cancela o pedido.
 // action 'confirm_cash': confirma que recebeu o pagamento em dinheiro.
 async function sellerPaymentDecision(req, res, action) {
@@ -1648,6 +1716,10 @@ export default async function handler(req, res) {
 
     if (resource === 'seller_cancel') {
       return sellerCancelOrder(req, res)
+    }
+
+    if (resource === 'buyer_cancel') {
+      return buyerCancelOrder(req, res)
     }
 
     if (resource === 'admin_config') {

@@ -25,7 +25,14 @@ const PREVIEW_USER = {
 export function AuthProvider({ children }) {
   const params = new URLSearchParams(window.location.search)
   const [signedIn, setSignedIn] = useState(params.get('guest') !== '1')
-  const user = signedIn ? PREVIEW_USER : null
+  // ?policies=pending simula quem ainda não aceitou as políticas;
+  // ?level=ceo (ou adm) abre o painel administrativo.
+  const [accepted, setAccepted] = useState(params.get('policies') !== 'pending')
+  const level = ['ceo', 'adm'].includes(params.get('level')) ? params.get('level') : 'comum'
+  const user = useMemo(
+    () => (signedIn ? { ...PREVIEW_USER, access_level: level, policies_accepted: accepted } : null),
+    [signedIn, level, accepted]
+  )
 
   const value = useMemo(() => ({
     user,
@@ -37,7 +44,7 @@ export function AuthProvider({ children }) {
     capabilities: {
       canBuy: Boolean(user?.has_buyer_profile),
       canSell: Boolean(user?.has_seller_profile),
-      isAdmin: false,
+      isAdmin: level !== 'comum',
     },
     login: async () => { setSignedIn(true); return PREVIEW_USER },
     register: async () => ({}),
@@ -46,8 +53,8 @@ export function AuthProvider({ children }) {
     completeProfile: async () => PREVIEW_USER,
     resendConfirmation: async () => {},
     logout: async () => setSignedIn(false),
-    refreshUser: async () => user,
-  }), [user])
+    refreshUser: async () => { setAccepted(true); return user },
+  }), [user, level])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

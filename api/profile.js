@@ -31,6 +31,13 @@ import {
 } from './_lib/viacep.js'
 import { tryGeocodeAddress } from './_lib/geocoding.js'
 import { deleteAccountData } from './_lib/accountDeletion.js'
+import {
+  POLICY_TYPES,
+  acceptPoliciesFor,
+  loadPolicies,
+  publishPolicy,
+  validatePolicyInput,
+} from './_lib/policies.js'
 
 const clean = value => String(value ?? '').trim()
 const digits = value => clean(value).replace(/\D/g, '')
@@ -355,9 +362,71 @@ async function adminGetOrder(req, res) {
   })
 }
 
+// Políticas: leitura pública, aceite de quem entrou e edição só do CEO.
+async function getPolicies(req, res) {
+  const policies = await loadPolicies()
+  const type = clean(req.query?.type).toLowerCase()
+
+  if (type) {
+    const policy = policies.find(item => item.type === type)
+    if (!policy) return notFound(res, 'Política não encontrada.')
+    return ok(res, { policy })
+  }
+
+  return ok(res, { policies })
+}
+
+async function acceptPolicies(req, res) {
+  const user = await requireUser(req)
+  if (!user) return unauthorized(res)
+
+  const updated = await acceptPoliciesFor(user.id)
+
+  return ok(res, {
+    user: await buildPublicUser(updated || user),
+  })
+}
+
+async function adminUpdatePolicy(req, res) {
+  const actor = await requireAdminActor(req, res)
+  if (!actor) return
+
+  if (actor.level !== 'ceo') {
+    return forbidden(res, 'Apenas o CEO pode alterar as políticas.')
+  }
+
+  const type = clean(req.query?.type).toLowerCase()
+  if (!POLICY_TYPES.includes(type)) {
+    return notFound(res, 'Política não encontrada.')
+  }
+
+  const parsed = validatePolicyInput(readBody(req))
+  if (parsed.error) return badRequest(res, parsed.error)
+
+  const policy = await publishPolicy({
+    type,
+    ...parsed.value,
+    actorId: Number(actor.user.id),
+  })
+
+  return ok(res, { policy })
+}
+
 export default async function handler(req, res) {
   try {
     const resource = clean(req.query?.resource).toLowerCase()
+
+    if (resource === 'policies' && req.method === 'GET') {
+      return getPolicies(req, res)
+    }
+
+    if (resource === 'accept_policies' && req.method === 'POST') {
+      return acceptPolicies(req, res)
+    }
+
+    if (resource === 'admin_update_policy' && req.method === 'PUT') {
+      return adminUpdatePolicy(req, res)
+    }
 
     if (resource === 'notifications' && req.method === 'GET') {
       return listNotifications(req, res)
