@@ -15,6 +15,8 @@ import {
   UserPlus,
 } from 'lucide-react'
 import AuthLayout from '@/components/AuthLayout'
+import SignupsClosed from '@/components/SignupsClosed'
+import { SIGNUPS_OPEN } from '@/lib/launch'
 import AddressFields from '@/components/AddressFields'
 import PolicyConsent, { POLICY_CONSENT_ERROR } from '@/components/PolicyConsent'
 import CpfClaimModal from '@/components/CpfClaimModal'
@@ -42,6 +44,7 @@ import {
 export default function Register() {
   const navigate = useNavigate()
   const { user, needsProfile, register } = useAuth()
+  const [invited, setInvited] = useState(SIGNUPS_OPEN)
 
   const [role, setRole] = useState('buyer')
   const [form, setForm] = useState({
@@ -129,6 +132,10 @@ export default function Register() {
 
   if (user) {
     return <Navigate to="/" replace />
+  }
+
+  if (!invited) {
+    return <SignupsClosed onInvite={() => setInvited(true)} />
   }
 
   const currentCpf = removerMascara(

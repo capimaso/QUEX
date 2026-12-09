@@ -20,6 +20,7 @@ import {
   signUpWithEmail,
 } from '../_lib/supabaseAuth.js'
 import { ViaCepError } from '../_lib/viacep.js'
+import { SIGNUPS_CLOSED, signupAllowed } from '../_lib/launch.js'
 import {
   DocumentVerificationError,
   verifyDocument,
@@ -121,6 +122,10 @@ export default async function handler(req, res) {
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return badRequest(res, 'Informe um e-mail válido.')
+      }
+
+      if (!signupAllowed(email)) {
+        return json(res, 403, SIGNUPS_CLOSED)
       }
 
       if (password.length < 6) {
