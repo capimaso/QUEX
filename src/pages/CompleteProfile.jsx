@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import AddressFields from '@/components/AddressFields'
+import PolicyConsent, { POLICY_CONSENT_ERROR } from '@/components/PolicyConsent'
 import AuthLayout from '@/components/AuthLayout'
 import DeliverySetupFields from '@/components/DeliverySetupFields'
 import VerifiedDocumentField from '@/components/VerifiedDocumentField'
@@ -66,6 +67,7 @@ export default function CompleteProfile() {
   const [cepValid, setCepValid] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [acceptPolicies, setAcceptPolicies] = useState(false)
 
   const isSeller = role === 'seller'
   const currentCpf = removerMascara(
@@ -233,6 +235,10 @@ export default function CompleteProfile() {
       return setError(problem)
     }
 
+    if (!acceptPolicies) {
+      return setError(POLICY_CONSENT_ERROR)
+    }
+
     setError('')
     setLoading(true)
 
@@ -240,6 +246,7 @@ export default function CompleteProfile() {
       const result = await completeProfile({
         ...form,
         role,
+        accept_policies: true,
       })
 
       if (result?.verification_warning) {
@@ -429,6 +436,12 @@ export default function CompleteProfile() {
           }}
           onChange={setAddress}
           onValidityChange={setCepValid}
+          disabled={loading}
+        />
+
+        <PolicyConsent
+          checked={acceptPolicies}
+          onChange={setAcceptPolicies}
           disabled={loading}
         />
 

@@ -39,8 +39,8 @@ const Profile = lazy(() => import('@/pages/ProfileModule11'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Sellers = lazy(() => import('@/pages/Sellers'))
 const PublicProfile = lazy(() => import('@/pages/PublicProfileModule11'))
-const Privacy = lazy(() => import('@/pages/Privacy'))
-const Terms = lazy(() => import('@/pages/Terms'))
+const PolicyPage = lazy(() => import('@/pages/PolicyPage'))
+const AcceptPolicies = lazy(() => import('@/pages/AcceptPolicies'))
 const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboardModule13'))
 const SellerDashboard = lazy(() => import('@/pages/seller/SellerDashboardModule13'))
 const ProductForm = lazy(() => import('@/pages/seller/ProductForm'))
@@ -70,6 +70,7 @@ function AppRoutes() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/complete-profile" element={<CompleteProfile />} />
+      <Route path="/accept-policies" element={<AcceptPolicies />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -82,8 +83,9 @@ function AppRoutes() {
           <Route path="/sellers" element={<Sellers />} />
           <Route path="/sellers/:id" element={<PublicProfile />} />
           <Route path="/buyers/:id" element={<PublicProfile />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<PolicyPage type="privacidade" />} />
+          <Route path="/terms" element={<PolicyPage type="termos" />} />
+          <Route path="/refund" element={<PolicyPage type="reembolso" />} />
         </Route>
 
         {/* Só com login: o visitante vai para o login e volta depois. */}

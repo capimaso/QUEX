@@ -20,7 +20,7 @@ export const PAYMENT_METHODS = [
   {
     value: 'dinheiro',
     label: 'Dinheiro',
-    hint: 'Você paga ao vendedor na retirada.',
+    hint: 'Você confere o produto e paga ao vendedor na retirada. A garantia de reembolso do QUÉX vale só para pagamentos feitos pelo site.',
   },
 ]
 

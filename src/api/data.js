@@ -515,6 +515,13 @@ export async function listSellers({
   ).people || []
 }
 
+// Avaliações recebidas por um vendedor (anônimas).
+export async function listSellerReviews(sellerId, { offset = 0, limit = 20 } = {}) {
+  return apiRequest(
+    `/api/people?resource=reviews&id=${encodeURIComponent(sellerId)}&offset=${offset}&limit=${limit}`
+  )
+}
+
 export async function getPerson(id) {
   return (
     await apiRequest(
