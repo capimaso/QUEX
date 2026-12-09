@@ -19,6 +19,7 @@ import {
   sendSupportMessage,
 } from '@/api/data'
 import { useAuth } from '@/lib/AuthContext'
+import { submitOnEnter } from '@/lib/keyboard'
 
 const FAQ = [
   {
@@ -526,6 +527,8 @@ export default function SupportWidget() {
                       onChange={event =>
                         setChatMessage(event.target.value)
                       }
+                      onKeyDown={submitOnEnter}
+                      enterKeyHint="send"
                       placeholder="Digite sua mensagem..."
                       className="min-h-[44px] flex-1 resize-none"
                     />

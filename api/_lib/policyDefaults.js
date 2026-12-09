@@ -189,7 +189,7 @@ Esta Política explica como cancelar um pedido e como pedir reembolso no QUÉX. 
 O pagamento fica guardado e só é liberado ao vendedor depois que o comprador recebe o pedido e o prazo para reclamar termina. Assim, se algo der errado, o dinheiro pode voltar para o comprador.
 
 ### Antes da entrega
-- O comprador pode cancelar o pedido enquanto o vendedor não tiver começado a prepará-lo, sem precisar explicar o motivo. O valor volta integralmente.
+- O comprador pode cancelar o pedido pelo botão "Cancelar pedido" enquanto ele não tiver saído para entrega nem sido retirado, sem precisar explicar o motivo. O valor volta integralmente. Depois que o pedido sai, fale com o vendedor pelo chat.
 - Se o vendedor não enviar ou não deixar o pedido pronto para retirada no prazo combinado, o pedido é cancelado e o valor volta integralmente, sem o comprador precisar pedir.
 - Se o vendedor cancelar o pedido ou rejeitar o pagamento, o valor volta integralmente.
 
@@ -211,7 +211,7 @@ Problemas descobertos depois desse prazo continuam sendo direito do consumidor (
 
 ## 3. Arrependimento
 
-Pescados e frutos do mar são produtos perecíveis. Por isso, depois da entrega, não é possível devolver o produto só por ter mudado de ideia. Antes de o vendedor começar a preparar o pedido, o cancelamento é livre (veja o item 1).
+Pescados e frutos do mar são produtos perecíveis. Por isso, depois da entrega, não é possível devolver o produto só por ter mudado de ideia. Antes de o pedido sair para entrega ou ser retirado, o cancelamento é livre (veja o item 1).
 
 ## 4. Prazo do reembolso
 

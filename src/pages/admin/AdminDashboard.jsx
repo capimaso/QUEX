@@ -54,6 +54,7 @@ import {
   Textarea,
 } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
+import { submitOnEnter } from '@/lib/keyboard'
 
 const REASON_LABELS = {
   problema_pedido: 'Problema com pedido',
@@ -1073,6 +1074,8 @@ export default function AdminDashboard() {
                     ? 'Reabra o ticket para responder.'
                     : 'Digite uma mensagem...'
                 }
+                onKeyDown={submitOnEnter}
+                enterKeyHint="send"
                 className="min-h-[46px] flex-1 resize-none"
               />
 

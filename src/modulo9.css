@@ -700,3 +700,114 @@ html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
   color: #111827;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 }
+
+/* ===== Acompanhamento do pedido (loja → carrinho → casa) ===== */
+.quex-track-node {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  border: 2px solid rgb(var(--line-strong));
+  background: rgb(var(--surface-muted));
+  color: rgb(var(--ink-subtle));
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) ease;
+}
+
+.quex-track-node[data-state='done'] {
+  border-color: rgb(var(--brand));
+  background: rgb(var(--brand));
+  color: rgb(var(--surface));
+}
+
+.quex-track-node[data-state='current'] {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--surface));
+  color: rgb(var(--accent));
+  box-shadow: 0 0 0 4px rgb(var(--accent) / 0.16);
+}
+
+.quex-track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  margin: 0 -0.25rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(var(--line));
+}
+
+.quex-track__fill {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--brand));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 600ms var(--ease-out);
+}
+
+.quex-track[data-state='done'] .quex-track__fill {
+  transform: scaleX(1);
+}
+
+/* Um brilho coral que corre da esquerda para a direita. */
+.quex-track__runner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--accent) / 0) 0%,
+    rgb(var(--accent)) 60%,
+    rgb(var(--accent) / 0) 100%
+  );
+  transform: translateX(-100%);
+  animation: quex-track-run 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes quex-track-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* Com "reduzir movimento": nada se desloca; os trechos acendem em sequência. */
+.quex-track__steps {
+  position: absolute;
+  inset: 0;
+  display: none;
+  gap: 3px;
+}
+
+.quex-track__steps span {
+  flex: 1;
+  background: rgb(var(--accent));
+  opacity: 0.2;
+  animation: quex-track-step 1.6s ease-in-out infinite;
+}
+
+.quex-track__steps span:nth-child(2) { animation-delay: 0.25s; }
+.quex-track__steps span:nth-child(3) { animation-delay: 0.5s; }
+.quex-track__steps span:nth-child(4) { animation-delay: 0.75s; }
+
+@keyframes quex-track-step {
+  0%, 100% { opacity: 0.2; }
+  35% { opacity: 1; }
+  70% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quex-track__runner { display: none; }
+  .quex-track__steps { display: flex; }
+
+  /* O index.css corta todas as animações; esta só muda a opacidade. */
+  .quex-track__steps span {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

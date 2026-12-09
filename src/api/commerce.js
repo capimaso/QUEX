@@ -113,6 +113,19 @@ export async function getOrder(id) {
   return data.order
 }
 
+// O comprador cancela o pedido inteiro antes do envio.
+export async function cancelMyOrder(orderId, reason = '') {
+  const data = await apiRequest('/api/orders?resource=buyer_cancel', {
+    method: 'POST',
+    body: JSON.stringify({
+      pedido_id: Number(orderId),
+      motivo: reason,
+    }),
+  })
+
+  return data.order
+}
+
 export async function getPlatformConfig() {
   return apiRequest('/api/admin/configuracao')
 }
