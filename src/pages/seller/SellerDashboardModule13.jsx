@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   DollarSign,
+  ChevronDown,
   Edit,
   Eye,
   EyeOff,
@@ -44,6 +45,9 @@ import SellerPaymentPanel from '@/components/SellerPaymentPanel'
 import SellerCancelOrder from '@/components/SellerCancelOrder'
 import SellerWeatherCard from '@/components/SellerWeatherCard'
 import SegmentedControl from '@/components/SegmentedControl'
+import CatchManager from '@/components/catches/CatchManager'
+import { amountWithUnit } from '@/lib/format'
+import { caughtPhrase } from '@/lib/catches'
 import {
   Button,
   Input,
@@ -450,6 +454,8 @@ export default function SellerDashboardModule13() {
   const location = useLocation()
 
   const [products, setProducts] = useState([])
+  // Produto com o painel de pescas aberto.
+  const [catchesOpen, setCatchesOpen] = useState(null)
   const [orders, setOrders] = useState([])
   const [chats, setChats] = useState([])
   const [loading, setLoading] = useState(true)
@@ -897,8 +903,9 @@ export default function SellerDashboardModule13() {
                 // da foto e do nome; do tablet para cima ficam ao lado.
                 <div
                   key={product.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-gray-100 bg-white p-4 sm:flex-nowrap"
+                  className="rounded-2xl border border-gray-100 bg-white p-4"
                 >
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap">
                   <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-auto">
                     <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl">
                       <ProductImage
@@ -916,6 +923,11 @@ export default function SellerDashboardModule13() {
                       <p className="mt-1 text-sm text-gray-600">
                         {money(product.effective_price ?? product.price)} / {product.unit}
                       </p>
+                      <p className={`mt-1 text-sm font-medium ${Number(product.quantity) > 0 ? 'text-green-700' : 'text-amber-800'}`}>
+                        {Number(product.quantity) > 0
+                          ? `${amountWithUnit(product.quantity, product.unit)} à venda${product.freshest_catch ? ` · ${caughtPhrase(product.freshest_catch).toLowerCase()}` : ''}`
+                          : 'Sem pesca à venda'}
+                      </p>
                       {!product.active && (
                         <p className="mt-1 text-xs font-medium text-gray-500">
                           Oculto no Marketplace
@@ -925,6 +937,26 @@ export default function SellerDashboardModule13() {
                   </div>
 
                   <div className="flex w-full items-center justify-end gap-1 border-t border-gray-100 pt-2 sm:w-auto sm:border-0 sm:pt-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mr-auto min-h-11 sm:mr-1"
+                      aria-expanded={catchesOpen === product.id}
+                      aria-controls={`pescas-${product.id}`}
+                      onClick={() =>
+                        setCatchesOpen(current =>
+                          current === product.id ? null : product.id
+                        )
+                      }
+                    >
+                      <Fish className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                      Pescas
+                      <ChevronDown
+                        className={`ml-1 h-4 w-4 transition-transform duration-200 ${catchesOpen === product.id ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </Button>
+
                     <Link
                       to={`/product/${product.id}`}
                       aria-label={`Ver anúncio ${product.name}`}
@@ -969,6 +1001,38 @@ export default function SellerDashboardModule13() {
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
+                </div>
+
+                  {catchesOpen === product.id && (
+                    <div
+                      id={`pescas-${product.id}`}
+                      className="quex-page-in mt-4 border-t border-gray-100 pt-4"
+                    >
+                      <CatchManager
+                        product={product}
+                        onChange={catches =>
+                          setProducts(current =>
+                            current.map(item =>
+                              item.id === product.id
+                                ? {
+                                    ...item,
+                                    catches,
+                                    quantity: catches
+                                      .filter(entry => entry.available)
+                                      .reduce((sum, entry) => sum + entry.quantity, 0),
+                                    freshest_catch:
+                                      [...catches]
+                                        .filter(entry => entry.available)
+                                        .sort((a, b) => String(b.caught_on).localeCompare(String(a.caught_on)))[0]
+                                        ?.caught_on || null,
+                                  }
+                                : item
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                  )}
                 </div>
               ))
             )}

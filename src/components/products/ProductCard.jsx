@@ -4,6 +4,7 @@ import { MapPin, Store } from 'lucide-react'
 import { Skeleton } from '@/components/ui'
 import ProductImage, { realProductImage } from '@/components/products/ProductImage'
 import { formatBRL, unitPhrase } from '@/lib/format'
+import { caughtPhrase } from '@/lib/catches'
 
 /*
   Card de produto.
@@ -93,6 +94,11 @@ export default function ProductCard({
               {unitPhrase(product.unit)}
             </span>
           </p>
+          {!outOfStock && product.freshest_catch && (
+            <p className="mt-1 text-sm font-medium text-green-700">
+              {caughtPhrase(product.freshest_catch)}
+            </p>
+          )}
         </div>
 
         <div className="mt-auto pt-2.5 sm:mt-3 sm:border-t sm:border-gray-100 sm:pt-3">

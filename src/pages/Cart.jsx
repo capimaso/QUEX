@@ -24,6 +24,7 @@ import LoadingFish from '@/components/LoadingFish'
 import ProductImage from '@/components/products/ProductImage'
 import { Button } from '@/components/ui'
 import { formatBRL } from '@/lib/format'
+import { catchTitle, goodUntilPhrase } from '@/lib/catches'
 
 export default function Cart() {
   const [data, setData] =
@@ -193,6 +194,21 @@ export default function Cart() {
                       <p className="mt-0.5 text-sm text-gray-500">
                         {item.seller_name}
                       </p>
+
+                      {item.catch && (
+                        <p className="mt-1 text-sm font-medium text-brand">
+                          {catchTitle(item.catch.caught_on)}
+                          {item.catch.available && (
+                            <span className="font-normal text-gray-600"> · {goodUntilPhrase(item.catch.good_until)}</span>
+                          )}
+                        </p>
+                      )}
+
+                      {item.problem && (
+                        <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                          {item.problem}
+                        </p>
+                      )}
                     </div>
 
                     <button
@@ -314,9 +330,16 @@ export default function Cart() {
               O frete é calculado na próxima etapa.
             </p>
 
+            {items.some(item => item.problem) && (
+              <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                Resolva os avisos dos itens acima para continuar.
+              </p>
+            )}
+
             <Button
               size="lg"
               className="w-full"
+              disabled={items.some(item => item.problem)}
               onClick={() =>
                 navigate(
                   '/checkout'

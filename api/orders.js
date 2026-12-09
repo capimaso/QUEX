@@ -26,6 +26,7 @@ import {
   validateCoordinates,
 } from './_lib/shipping.js'
 import { fishingWeather } from './_lib/weather.js'
+import { loadCatchesByIds } from './_lib/catches.js'
 import MockPaymentProvider, {
   PAYMENT_METHODS,
 } from './_lib/payment/MockPaymentProvider.js'
@@ -204,6 +205,11 @@ async function buildOrders(orders, viewer = null) {
     )
   }
 
+  const orderCatches =
+    (await loadCatchesByIds(
+      (items || []).map(item => item.lote_id)
+    )) || new Map()
+
   const itemMap = new Map()
 
   for (const item of items || []) {
@@ -225,6 +231,10 @@ async function buildOrders(orders, viewer = null) {
       quantity: Number(item.quantidade),
       unit_price: Number(item.preco_unitario || 0),
       subtotal: Number(item.subtotal || 0),
+      caught_on:
+        orderCatches.get(Number(item.lote_id))?.caught_on || null,
+      good_until:
+        orderCatches.get(Number(item.lote_id))?.good_until || null,
     })
   }
 
@@ -742,6 +752,10 @@ async function loadCartSnapshot(buyerId) {
     ])
   )
 
+  const catches = await loadCatchesByIds(
+    (rows || []).map(row => row.lote_id)
+  )
+
   const items = []
 
   for (const row of rows || []) {
@@ -757,10 +771,28 @@ async function loadCartSnapshot(buyerId) {
 
     const quantity = Number(row.quantidade)
 
+    // Com as pescas, o limite é o que resta da pesca escolhida.
+    const chosenCatch =
+      catches && row.lote_id != null
+        ? catches.get(Number(row.lote_id))
+        : null
+
+    if (catches && (!chosenCatch || !chosenCatch.available)) {
+      const error = new Error(
+        `A pesca escolhida de "${product.nome}" não está mais à venda. Revise o carrinho.`
+      )
+      error.status = 409
+      throw error
+    }
+
+    const limit = chosenCatch
+      ? chosenCatch.quantity
+      : Number(product.quantidade)
+
     if (
       !Number.isInteger(quantity) ||
       quantity <= 0 ||
-      quantity > Number(product.quantidade)
+      quantity > limit
     ) {
       const error = new Error(
         `O estoque de "${product.nome}" mudou. Revise o carrinho.`
@@ -775,6 +807,8 @@ async function loadCartSnapshot(buyerId) {
     items.push({
       cart_item_id: Number(row.id),
       product_id: Number(product.id),
+      lot_id:
+        row.lote_id == null ? null : Number(row.lote_id),
       seller_id: Number(product.vendedor_id),
       quantity,
       unit_price: unitPrice,
@@ -804,6 +838,7 @@ function normalizedItemSignature(items) {
   return (items || [])
     .map(item => ({
       product_id: Number(item.product_id ?? item.produto_id),
+      lot_id: Number(item.lot_id ?? item.lote_id ?? 0) || 0,
       quantity: Number(item.quantity ?? item.quantidade),
     }))
     .filter(
@@ -811,8 +846,11 @@ function normalizedItemSignature(items) {
         Number.isInteger(item.product_id) &&
         Number.isInteger(item.quantity)
     )
-    .sort((a, b) => a.product_id - b.product_id)
-    .map(item => `${item.product_id}:${item.quantity}`)
+    .sort(
+      (a, b) =>
+        a.product_id - b.product_id || a.lot_id - b.lot_id
+    )
+    .map(item => `${item.product_id}:${item.lot_id}:${item.quantity}`)
     .join('|')
 }
 
@@ -1280,6 +1318,7 @@ async function checkoutCreate(req, res) {
 
   const rpcItems = snapshot.items.map(item => ({
     produto_id: item.product_id,
+    lote_id: item.lot_id,
     quantidade: item.quantity,
   }))
 
