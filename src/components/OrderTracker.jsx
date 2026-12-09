@@ -118,7 +118,7 @@ function Segment({ state }) {
   )
 }
 
-export default function OrderTracker({ status, type, title }) {
+export default function OrderTracker({ status, type, title, action }) {
   const pickup = type === 'retirada'
   const stage = stageFor(status, type)
 
@@ -171,16 +171,19 @@ export default function OrderTracker({ status, type, title }) {
         <Node {...nodes[2]} state={nodeState(2)} />
       </div>
 
-      <div className="mt-4 flex items-start gap-2" aria-live="polite">
-        {stage.cancelled && (
-          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
-        )}
-        <div>
-          <p className="font-semibold text-brand">{stage.title}</p>
-          {stage.hint && (
-            <p className="mt-0.5 text-sm text-ink-muted">{stage.hint}</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2" aria-live="polite">
+          {stage.cancelled && (
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
           )}
+          <div>
+            <p className="font-semibold text-brand">{stage.title}</p>
+            {stage.hint && (
+              <p className="mt-0.5 text-sm text-ink-muted">{stage.hint}</p>
+            )}
+          </div>
         </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
     </div>
   )

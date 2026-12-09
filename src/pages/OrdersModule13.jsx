@@ -117,13 +117,13 @@ export default function OrdersModule13() {
           {orders.map(order => (
             <article
               key={order.id}
-              className="rounded-2xl border border-gray-100 bg-white p-5"
+              className="quex-lift-card relative rounded-2xl bg-white p-5"
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>
                   <Link
                     to={`/orders/${order.id}`}
-                    className="font-semibold text-[#0D1273] hover:underline"
+                    className="font-semibold text-[#0D1273] after:absolute after:inset-0 after:rounded-2xl hover:underline"
                   >
                     Pedido #{order.id}
                   </Link>
@@ -166,7 +166,7 @@ export default function OrdersModule13() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <div className="relative z-[1] mt-4 flex flex-wrap justify-end gap-2">
                 {order.status === 'aguardando_pagamento' && (
                   <Link to={`/orders/${order.id}`}>
                     <Button size="sm">

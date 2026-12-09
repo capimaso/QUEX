@@ -4,6 +4,7 @@ import React, {
 } from 'react'
 import {
   AlertTriangle,
+  ArrowRight,
   DollarSign,
   Edit,
   Eye,
@@ -22,6 +23,7 @@ import {
   Link,
   Navigate,
   useLocation,
+  useSearchParams,
 } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
@@ -41,6 +43,7 @@ import OrderReviewAction from '@/components/OrderReviewAction'
 import SellerPaymentPanel from '@/components/SellerPaymentPanel'
 import SellerCancelOrder from '@/components/SellerCancelOrder'
 import SellerWeatherCard from '@/components/SellerWeatherCard'
+import SegmentedControl from '@/components/SegmentedControl'
 import {
   Button,
   Input,
@@ -51,22 +54,27 @@ import { paymentStatus } from '@/lib/payment'
 
 const CLOSED = ['entregue', 'cancelado']
 
-function OrdersToolbar({ view, onView, payFilter, onPayFilter, count }) {
-  const tab = active =>
-    `quex-press min-h-11 rounded-lg px-4 text-[0.9375rem] ${
-      active ? 'bg-surface font-semibold text-brand shadow-sm' : 'text-gray-600'
-    }`
+// ?aba=pedidos ou ?aba=produtos (o menu da conta leva direto aos pedidos).
+const TAB_BY_PARAM = { pedidos: 'orders', produtos: 'products' }
+const PARAM_BY_TAB = { orders: 'pedidos', products: 'produtos' }
 
+const isOpenOrder = order =>
+  !CLOSED.includes(order.seller_status || order.status)
+
+function OrdersToolbar({ view, onView, payFilter, onPayFilter, count }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="inline-flex w-fit gap-1 rounded-xl bg-gray-100 p-1" role="group" aria-label="Quais pedidos mostrar">
-        <button type="button" aria-pressed={view === 'abertos'} onClick={() => onView('abertos')} className={tab(view === 'abertos')}>
-          Abertos
-        </button>
-        <button type="button" aria-pressed={view === 'todos'} onClick={() => onView('todos')} className={tab(view === 'todos')}>
-          Todos
-        </button>
-      </div>
+      <SegmentedControl
+        ariaLabel="Quais pedidos mostrar"
+        mode="toggle"
+        value={view}
+        onChange={onView}
+        className="w-fit"
+        options={[
+          { value: 'abertos', label: 'Abertos' },
+          { value: 'todos', label: 'Todos' },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="filtro-pagamento" className="text-[0.9375rem] font-medium text-gray-700">
@@ -446,7 +454,11 @@ export default function SellerDashboardModule13() {
   const [chats, setChats] = useState([])
   const [loading, setLoading] = useState(true)
   const [warnings, setWarnings] = useState([])
-  const [tab, setTab] = useState('products')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabFromUrl = TAB_BY_PARAM[searchParams.get('aba')] || null
+  // Sem escolha explícita, a página abre nos pedidos quando há algum em
+  // aberto; senão, nos produtos.
+  const [tabChoice, setTabChoice] = useState(tabFromUrl)
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [orderView, setOrderView] = useState('abertos')
   const [payFilter, setPayFilter] = useState('')
@@ -470,9 +482,38 @@ export default function SellerDashboardModule13() {
 
   useEffect(() => {
     if (location.pathname === '/seller/products') {
-      setTab('products')
+      setTabChoice('products')
     }
   }, [location.pathname])
+
+  useEffect(() => {
+    if (tabFromUrl) setTabChoice(tabFromUrl)
+  }, [tabFromUrl])
+
+  const openOrderCount = orders.filter(isOpenOrder).length
+  const tab = tabChoice || (openOrderCount > 0 ? 'orders' : 'products')
+
+  const setTab = next => {
+    setTabChoice(next)
+    setSearchParams(
+      current => {
+        const params = new URLSearchParams(current)
+        params.set('aba', PARAM_BY_TAB[next])
+        return params
+      },
+      { replace: true }
+    )
+  }
+
+  const showTab = next => {
+    setTab(next)
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      document
+        .getElementById('painel-abas')
+        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    })
+  }
 
   useEffect(() => {
     if (!capabilities?.canSell) {
@@ -633,8 +674,7 @@ export default function SellerDashboardModule13() {
   // RF01.1 / RF01.1.2 / RF01.1.3 / RF01.1.10
   // Cálculo simples (sem hook): fica depois dos retornos condicionais.
   const { visibleOrders, queuePosition } = (() => {
-    const isOpen = order =>
-      !CLOSED.includes(order.seller_status || order.status)
+    const isOpen = isOpenOrder
     const acceptedAt = order =>
       new Date(order.payment?.approved_at || order.created_at || 0).getTime()
 
@@ -710,6 +750,21 @@ export default function SellerDashboardModule13() {
           </div>
         </div>
 
+        {openOrderCount > 0 && tab !== 'orders' && (
+          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-line bg-navy-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-3 text-base font-semibold text-brand">
+              <Package className="h-6 w-6 shrink-0" aria-hidden="true" />
+              {openOrderCount === 1
+                ? 'Você tem 1 pedido em aberto.'
+                : `Você tem ${openOrderCount} pedidos em aberto.`}
+            </p>
+            <Button onClick={() => showTab('orders')} className="shrink-0">
+              Ver pedidos recebidos
+              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+
         {warnings.length > 0 && (
           <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             <div className="flex items-start gap-3">
@@ -728,17 +783,26 @@ export default function SellerDashboardModule13() {
           </div>
         )}
 
-        <SellerWeatherCard />
-
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           {[
-            { label: 'Produtos', value: products.length, icon: Fish },
-            { label: 'Pedidos recebidos', value: orders.length, icon: Package },
+            { label: 'Produtos', value: products.length, icon: Fish, tab: 'products' },
+            { label: 'Pedidos recebidos', value: orders.length, icon: Package, tab: 'orders' },
             { label: 'Líquido a receber', value: money(netRevenue), icon: DollarSign },
-          ].map(stat => (
-            <div
+          ].map(stat => {
+            const Tag = stat.tab ? 'button' : 'div'
+            return (
+            <Tag
               key={stat.label}
-              className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5"
+              {...(stat.tab
+                ? {
+                    type: 'button',
+                    onClick: () => showTab(stat.tab),
+                    'aria-label': `${stat.label}: ${stat.value}. Abrir`,
+                  }
+                : {})}
+              className={`flex items-center gap-4 rounded-2xl bg-white p-5 text-left ${
+                stat.tab ? 'quex-lift-card' : 'border border-gray-100'
+              }`}
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0D1273]">
                 <stat.icon className="h-6 w-6 text-white" />
@@ -751,8 +815,9 @@ export default function SellerDashboardModule13() {
                   {stat.label}
                 </p>
               </div>
-            </div>
-          ))}
+            </Tag>
+            )
+          })}
         </div>
 
         {chats.length > 0 && (
@@ -793,30 +858,31 @@ export default function SellerDashboardModule13() {
           </section>
         )}
 
-        <div className="mb-6 inline-flex gap-1 rounded-xl bg-gray-100 p-1">
-          <button
-            type="button"
-            onClick={() => setTab('products')}
-            className={`min-h-11 rounded-lg px-4 py-2 text-sm ${
-              tab === 'products'
-                ? 'bg-white font-medium text-[#0D1273] shadow-sm'
-                : 'text-gray-500'
-            }`}
-          >
-            Produtos
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab('orders')}
-            className={`min-h-11 rounded-lg px-4 py-2 text-sm ${
-              tab === 'orders'
-                ? 'bg-white font-medium text-[#0D1273] shadow-sm'
-                : 'text-gray-500'
-            }`}
-          >
-            Pedidos Recebidos
-          </button>
+        <div id="painel-abas" className="mb-6 scroll-mt-24">
+          <SegmentedControl
+            ariaLabel="O que mostrar"
+            mode="toggle"
+            size="lg"
+            fullWidth
+            className="sm:inline-flex sm:w-auto"
+            value={tab}
+            onChange={setTab}
+            options={[
+              {
+                value: 'orders',
+                label: 'Pedidos recebidos',
+                icon: Package,
+                badge: openOrderCount > 0 ? openOrderCount : null,
+                badgeTone: 'accent',
+              },
+              {
+                value: 'products',
+                label: 'Meus produtos',
+                icon: Fish,
+                badge: products.length,
+              },
+            ]}
+          />
         </div>
 
         {tab === 'products' ? (
@@ -929,7 +995,7 @@ export default function SellerDashboardModule13() {
                   key={order.id}
                   type="button"
                   onClick={() => setSelectedOrder(order)}
-                  className="w-full rounded-2xl border border-gray-100 bg-white p-5 text-left transition hover:border-[#5A5FBF]/40 hover:shadow-md"
+                  className="quex-lift-card w-full rounded-2xl bg-white p-5 text-left"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -989,6 +1055,10 @@ export default function SellerDashboardModule13() {
             )}
           </div>
         )}
+
+        <div className="mt-10">
+          <SellerWeatherCard />
+        </div>
       </div>
 
       <OrderModal
