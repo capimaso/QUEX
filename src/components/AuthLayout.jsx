@@ -13,7 +13,12 @@ import { HERO_PHOTO, srcSet } from '@/lib/photos'
 export default function AuthLayout({ icon: _Icon, title, subtitle, footer, children }) {
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-[#0D1273] text-white lg:block">
+      {/* overflow-clip (e não hidden) para a foto continuar presa na tela ao rolar;
+          o fundo inline repete o fim do degradê e não sofre a troca do modo escuro. */}
+      <aside
+        className="relative hidden overflow-clip text-white lg:block"
+        style={{ backgroundColor: '#070A2E' }}
+      >
         <div className="sticky top-0 h-screen">
           <picture>
             <source type="image/webp" srcSet={srcSet(HERO_PHOTO.webp)} sizes="45vw" />
