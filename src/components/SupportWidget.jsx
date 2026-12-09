@@ -57,6 +57,20 @@ export default function SupportWidget() {
   const { user } = useAuth()
 
   const [open, setOpen] = useState(false)
+  // Mantém o painel montado por um instante depois de fechar, para a
+  // animação de saída tocar até o fim.
+  const [panelMounted, setPanelMounted] = useState(false)
+  const launcherToggled = useRef(false)
+
+  useEffect(() => {
+    if (open) {
+      launcherToggled.current = true
+      setPanelMounted(true)
+      return undefined
+    }
+    const timer = setTimeout(() => setPanelMounted(false), 180)
+    return () => clearTimeout(timer)
+  }, [open])
   const [tab, setTab] = useState(user ? 'faq' : 'claim')
   const [expandedFaq, setExpandedFaq] = useState(null)
 
@@ -304,8 +318,8 @@ export default function SupportWidget() {
 
   return (
     <>
-      {open && (
-        <div role="dialog" aria-label="Ajuda e suporte QUÉX" style={{ '--quex-origin': 'bottom right' }} className="quex-popover fixed bottom-20 right-4 z-[70] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:bottom-[5.5rem]">
+      {(open || panelMounted) && (
+        <div role="dialog" aria-label="Ajuda e suporte QUÉX" aria-hidden={!open || undefined} data-state={open ? 'open' : 'closed'} className="quex-help-panel fixed bottom-20 right-4 z-[70] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:bottom-[5.5rem]">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <div className="rounded-xl bg-[#0D1273] p-2 text-white">
@@ -641,9 +655,10 @@ export default function SupportWidget() {
 
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
+          launcherToggled.current = true
           setOpen(value => !value)
-        }
+        }}
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         className="quex-help-launcher quex-press fixed bottom-4 right-4 z-[70] inline-flex h-12 items-center gap-2 rounded-full bg-[#0D1273] pl-4 pr-5 text-[0.9375rem] font-semibold text-white shadow-lg hover:bg-navy-700 sm:bottom-5 sm:right-5"
         aria-label={
@@ -653,11 +668,16 @@ export default function SupportWidget() {
         }
         aria-expanded={open}
       >
-        {open ? (
-          <X className="h-5 w-5" aria-hidden="true" />
-        ) : (
-          <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
-        )}
+        <span
+          key={open ? 'close' : 'open'}
+          className={launcherToggled.current ? 'quex-help-icon' : 'inline-flex'}
+        >
+          {open ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
+          )}
+        </span>
         {open ? 'Fechar' : 'Ajuda'}
       </button>
     </>

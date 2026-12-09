@@ -14,6 +14,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Inbox,
   Package,
   Settings,
   ShieldCheck,
@@ -146,8 +147,22 @@ export default function NavBar({
       icon: User,
       show: true,
     },
-    { to: '/orders', label: 'Meus pedidos', icon: Package, show: canBuy },
-    { to: '/seller/dashboard', label: 'Painel do vendedor', icon: Store, show: canSell },
+    // Quem compra e vende tem duas listas: o nome deixa claro qual é qual.
+    { to: '/orders', label: canSell ? 'Minhas compras' : 'Meus pedidos', icon: Package, show: canBuy },
+    {
+      to: '/seller/dashboard?aba=pedidos',
+      label: 'Pedidos recebidos',
+      icon: Inbox,
+      show: canSell,
+      match: loc => loc.pathname === '/seller/dashboard' && loc.search.includes('aba=pedidos'),
+    },
+    {
+      to: '/seller/dashboard',
+      label: 'Painel do vendedor',
+      icon: Store,
+      show: canSell,
+      match: loc => loc.pathname === '/seller/dashboard' && !loc.search.includes('aba=pedidos'),
+    },
     { to: '/admin', label: 'Painel administrativo', icon: ShieldCheck, show: isAdmin },
     { to: '/settings', label: 'Configurações', icon: Settings, show: true },
   ].filter(item => item.show)
@@ -430,7 +445,14 @@ export default function NavBar({
                 {accountLinks.map(item => {
                   const Icon = item.icon
                   return (
-                    <NavLink key={item.to} to={item.to} onClick={closeAll} className={mobileLink}>
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={closeAll}
+                      className={({ isActive }) =>
+                        mobileLink({ isActive: item.match ? item.match(location) : isActive })
+                      }
+                    >
                       <Icon className="h-5 w-5 text-gray-500" aria-hidden="true" />
                       {item.label}
                     </NavLink>

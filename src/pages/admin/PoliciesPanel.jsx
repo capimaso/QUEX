@@ -12,6 +12,7 @@ import {
   POLICY_ROUTES,
   formatPolicyDate,
 } from '@/lib/policies'
+import SegmentedControl from '@/components/SegmentedControl'
 
 // Campos entre colchetes que ainda precisam ser preenchidos, ex.: [CPF].
 function placeholdersIn(text) {
@@ -118,24 +119,13 @@ export default function PoliciesPanel() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Política">
-          {POLICY_ORDER.map(key => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={key === type}
-              onClick={() => choose(key)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${
-                key === type
-                  ? 'border-transparent bg-brand text-surface'
-                  : 'border-line bg-surface text-brand hover:bg-navy-50'
-              }`}
-            >
-              {POLICY_LABELS[key]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          ariaLabel="Política"
+          value={type}
+          onChange={choose}
+          className="mt-4"
+          options={POLICY_ORDER.map(key => ({ value: key, label: POLICY_LABELS[key] }))}
+        />
 
         {!current || !draft ? (
           <div className="flex justify-center py-10">

@@ -811,3 +811,163 @@ html[data-theme='dark'] .quex-fish:not(.quex-splash .quex-fish) {
     animation-iteration-count: infinite !important;
   }
 }
+
+/* ===== Abas com destaque que desliza (SegmentedControl) ===== */
+.quex-seg-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.quex-seg-indicator[data-visible='true'] { opacity: 1; }
+
+.quex-seg-indicator--pill {
+  border-radius: 0.5rem;
+  background: rgb(var(--surface));
+  box-shadow: 0 1px 2px rgb(13 18 115 / 0.12), 0 1px 1px rgb(13 18 115 / 0.06);
+}
+
+.quex-seg-indicator--line {
+  top: auto;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 9999px;
+  background: rgb(var(--brand));
+}
+
+.quex-seg-indicator[data-slide='true'] {
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+/* ===== Bolha de ajuda: abre saindo do botão e fecha voltando para ele ===== */
+.quex-help-panel {
+  transform-origin: bottom right;
+  animation: quex-help-in 260ms var(--ease-out) backwards;
+}
+
+.quex-help-panel[data-state='closed'] {
+  pointer-events: none;
+  animation: quex-help-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes quex-help-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+}
+
+@keyframes quex-help-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+}
+
+.quex-help-icon {
+  display: inline-flex;
+  animation: quex-help-icon 220ms var(--ease-out) backwards;
+}
+
+@keyframes quex-help-icon {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+/*
+  Com "reduzir movimento" (pedido do produto): a pílula das abas continua
+  deslizando, como a barrinha do topo; a bolha de ajuda só esmaece, sem
+  crescer nem subir.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .quex-seg-indicator[data-slide='true'] {
+    transition-duration: var(--dur-panel) !important;
+  }
+
+  .quex-help-panel {
+    animation-name: quex-fade-in !important;
+    animation-duration: 180ms !important;
+  }
+
+  .quex-help-panel[data-state='closed'] {
+    animation-name: quex-fade-out !important;
+    animation-duration: 140ms !important;
+  }
+
+  .quex-help-icon {
+    animation-name: quex-fade-in !important;
+    animation-duration: 160ms !important;
+  }
+}
+
+@keyframes quex-fade-in { from { opacity: 0; } }
+@keyframes quex-fade-out { to { opacity: 0; } }
+
+/* ===== Itens do pedido que levam ao anúncio ===== */
+.quex-item-link {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.quex-item-link__chevron {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.quex-item-link:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quex-item-link:hover { background: rgb(var(--navy-50)); }
+  .quex-item-link:hover .quex-item-link__chevron { transform: translateX(3px); }
+}
+
+/*
+  Cards de pedido: o mesmo levantamento sutil dos cards de anúncio
+  (3px e borda na cor de foco), também com "reduzir movimento".
+*/
+.quex-lift-card {
+  border: 1px solid rgb(var(--line));
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    border-color var(--dur-fast) ease;
+}
+
+.quex-lift-card:focus-visible {
+  outline: none;
+  border-color: rgb(var(--focus));
+  box-shadow: 0 0 0 2px rgb(var(--focus));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quex-lift-card:hover {
+    transform: translateY(-3px);
+    border-color: rgb(var(--focus));
+    box-shadow:
+      0 0 0 1px rgb(var(--focus)),
+      0 12px 24px -14px rgb(13 18 115 / 0.35);
+  }
+
+  .quex-lift-card:active { transform: translateY(-1px); }
+}
+
+html[data-theme='dark'] .quex-lift-card:hover {
+  box-shadow:
+    0 0 0 1px rgb(var(--focus)),
+    0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quex-lift-card {
+    transition-duration: 260ms, 260ms, var(--dur-fast) !important;
+  }
+
+  .quex-item-link__chevron {
+    transition-duration: var(--dur-base) !important;
+  }
+}

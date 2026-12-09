@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   Banknote,
+  ChevronRight,
+  MessageCircle,
   CheckCircle2,
   CreditCard,
   MapPin,
@@ -125,6 +127,22 @@ export default function OrderDetailModule13() {
       ? { label: 'Cancelado', tone: 'bg-gray-100 text-gray-700' }
       : paymentStatus(order.payment?.status)
   const deliveries = order.deliveries || []
+  const chatFor = sellerId =>
+    chats.find(chat => Number(chat.vendedor_id) === Number(sellerId))
+  const chatAction = delivery => {
+    const chat = chatFor(delivery.seller_id)
+    if (!chat) return null
+    return (
+      <Link
+        to={`/chat/${chat.id}`}
+        aria-label={`Conversar com ${delivery.seller_name}`}
+        className="quex-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[0.9375rem] font-semibold text-brand hover:bg-navy-50"
+      >
+        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        Conversar com o vendedor
+      </Link>
+    )
+  }
 
   const confirmPayment = async () => {
     if (!order.payment?.gateway_id) {
@@ -204,6 +222,7 @@ export default function OrderDetailModule13() {
                   status={delivery.status}
                   type={delivery.type}
                   title={deliveries.length > 1 ? delivery.seller_name : ''}
+                  action={chatAction(delivery)}
                 />
               </div>
             ))}
@@ -293,26 +312,6 @@ export default function OrderDetailModule13() {
         </section>
       )}
 
-      {chats.length > 0 && (
-        <section className="mb-6 rounded-2xl border border-[#5A5FBF]/20 bg-white p-4">
-          <p className="font-semibold text-[#0D1273]">
-            Conversar sobre o pedido
-          </p>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {chats.map(chat => (
-              <Link
-                key={chat.id}
-                to={`/chat/${chat.id}`}
-              >
-                <Button size="sm" variant="outline">
-                  Conversar com {chat.counterpart_name}
-                </Button>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
@@ -324,11 +323,12 @@ export default function OrderDetailModule13() {
               </h2>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-2">
               {(order.items || []).map(item => (
-                <div
+                <Link
                   key={item.id}
-                  className="flex items-center gap-3"
+                  to={`/product/${item.product_id}`}
+                  className="quex-item-link -mx-2 flex items-center gap-3 rounded-xl p-2"
                 >
                   {item.image_url ? (
                     <img
@@ -354,7 +354,8 @@ export default function OrderDetailModule13() {
                   <strong className="text-sm">
                     {money(item.subtotal)}
                   </strong>
-                </div>
+                  <ChevronRight className="quex-item-link__chevron h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                </Link>
               ))}
             </div>
           </section>
