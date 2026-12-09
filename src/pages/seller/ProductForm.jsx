@@ -21,6 +21,8 @@ import {
   uploadProductPhotos,
 } from '@/api/data'
 import PhotoUploader from '@/components/PhotoUploader'
+import CatchFields, { catchError, emptyCatch } from '@/components/catches/CatchFields'
+import CatchManager from '@/components/catches/CatchManager'
 import SpeciesCombobox from '@/components/SpeciesCombobox'
 import {
   Button,
@@ -35,7 +37,6 @@ const EMPTY = {
   name: '',
   price: '',
   description: '',
-  quantity: '',
   species_id: '',
   unit: 'kg',
   active: true,
@@ -96,7 +97,11 @@ export default function ProductForm() {
     id === 'new'
 
   const [form, setForm] =
-    useState(EMPTY)
+    useState(() => ({ ...EMPTY, first_catch: emptyCatch() }))
+
+  // Produto carregado (edição): as pescas são geridas à parte.
+  const [loadedProduct, setLoadedProduct] =
+    useState(null)
 
   const [photos, setPhotos] =
     useState([])
@@ -162,10 +167,6 @@ export default function ProductForm() {
           description:
             product.description ||
             '',
-          quantity:
-            String(
-              product.quantity
-            ),
           species_id:
             product.species_id ??
             '',
@@ -197,6 +198,8 @@ export default function ProductForm() {
                 )
               : '',
         })
+
+        setLoadedProduct(product)
 
         setLegacySpecies(
           product.species_id
@@ -258,16 +261,11 @@ export default function ProductForm() {
     }
 
     if (
-      !Number.isInteger(
-        Number(
-          form.quantity
-        )
-      ) ||
-      Number(
-        form.quantity
-      ) < 0
+      isNew &&
+      String(form.first_catch?.quantity ?? '').trim() !== ''
     ) {
-      return 'A quantidade deve ser um número inteiro não negativo.'
+      const problem = catchError(form.first_catch)
+      if (problem) return `Primeira pesca: ${problem}`
     }
 
     if (
@@ -494,28 +492,27 @@ export default function ProductForm() {
             />
           </div>
 
-          <div>
-            <Label>
-              Quantidade disponível
-            </Label>
-
-            <Input
-              className="mt-1.5"
-              type="number"
-              min="0"
-              step="1"
-              value={
-                form.quantity
-              }
-              onChange={event =>
-                set(
-                  'quantity',
-                  event.target.value
-                )
-              }
-            />
-          </div>
         </div>
+        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-labelledby="titulo-pescas">
+          <h2 id="titulo-pescas" className="text-lg font-semibold text-brand">
+            {isNew ? 'Primeira pesca (opcional)' : 'Pescas'}
+          </h2>
+          <p className="mb-4 mt-1 text-[0.9375rem] text-gray-600">
+            {isNew
+              ? 'O preço fica no produto. A cada pesca você registra o dia, quanto pescou e por quantos dias fica boa. Pode deixar em branco e registrar depois.'
+              : 'Cada pesca aparece no anúncio com o dia em que foi pescada. Quando passa da validade, sai do anúncio sozinha.'}
+          </p>
+          {isNew ? (
+            <CatchFields
+              value={form.first_catch}
+              onChange={value => set('first_catch', value)}
+              unit={form.unit}
+              idPrefix="primeira-pesca"
+            />
+          ) : loadedProduct ? (
+            <CatchManager product={loadedProduct} />
+          ) : null}
+        </section>
 
         <section className="rounded-2xl border border-orange-200 bg-orange-50/50 p-4">
           <div className="flex items-start justify-between gap-4">
