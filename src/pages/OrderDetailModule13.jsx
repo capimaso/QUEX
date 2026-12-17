@@ -38,6 +38,7 @@ import {
   paymentMethodLabel,
   paymentStatus,
 } from '@/lib/payment'
+import { shortDate } from '@/lib/catches'
 
 const money = value =>
   Number(value || 0).toLocaleString('pt-BR', {
@@ -345,9 +346,10 @@ export default function OrderDetailModule13() {
                       {item.product_name}
                     </p>
 
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-500">
                       {item.seller_name} · {item.quantity} ×{' '}
                       {money(item.unit_price)}
+                      {item.caught_on && ` · pesca de ${shortDate(item.caught_on)}`}
                     </p>
                   </div>
 

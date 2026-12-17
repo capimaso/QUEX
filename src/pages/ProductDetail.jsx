@@ -30,7 +30,8 @@ import { realProductImage } from '@/components/products/ProductImage'
 import ReportModal from '@/components/ReportModal'
 import { Button } from '@/components/ui'
 import { useAuth } from '@/lib/AuthContext'
-import { formatBRL, quantityLabel, unitPhrase } from '@/lib/format'
+import { amountWithUnit, formatBRL, quantityLabel, unitPhrase } from '@/lib/format'
+import { catchTitle, goodUntilPhrase, todayISO } from '@/lib/catches'
 
 export default function ProductDetail({ aside = null }) {
   const { id } = useParams()
@@ -41,6 +42,7 @@ export default function ProductDetail({ aside = null }) {
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
+  const [lotId, setLotId] = useState(null)
   const [adding, setAdding] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const buyPanelRef = useRef(null)
@@ -72,7 +74,13 @@ export default function ProductDetail({ aside = null }) {
     setLoading(true)
 
     getProduct(id)
-      .then(setProduct)
+      .then(found => {
+        setProduct(found)
+        // Começa na pesca mais recente; o comprador pode trocar.
+        const freshest = (found?.catches || []).find(item => item.available)
+        setLotId(freshest ? freshest.id : null)
+        setQty(1)
+      })
       .catch(error => toast.error(error.message))
       .finally(() => setLoading(false))
   }, [id])
@@ -91,7 +99,7 @@ export default function ProductDetail({ aside = null }) {
     setAdding(true)
 
     try {
-      await addToCart(user, product, qty)
+      await addToCart(user, product, qty, lotId)
       toast.success('Adicionado ao carrinho!')
       navigate('/cart')
     } catch (error) {
@@ -132,7 +140,14 @@ export default function ProductDetail({ aside = null }) {
     )
   }
 
-  const stock = Number(product.quantity)
+  const today = todayISO()
+  const catches = (product.catches || []).filter(item => item.available)
+  const selectedCatch = catches.find(item => item.id === lotId) || null
+  // Com pescas, o limite é o que resta da pesca escolhida.
+  const stock = catches.length
+    ? Number(selectedCatch?.quantity || 0)
+    : Number(product.quantity)
+  const totalStock = Number(product.quantity)
   const inStock = stock > 0
   const isBuyer = user?.role === 'buyer'
   const canReport = user?.id != null && Number(user.id) !== Number(product.seller_id)
@@ -252,11 +267,60 @@ export default function ProductDetail({ aside = null }) {
                 </p>
               )}
 
-              <p className={`mt-3 text-[0.9375rem] font-medium ${inStock ? 'text-green-700' : 'text-red-700'}`}>
-                {inStock ? `${stock} disponíveis` : 'Sem estoque no momento'}
+              <p className={`mt-3 text-[0.9375rem] font-medium ${totalStock > 0 ? 'text-green-700' : 'text-red-700'}`}>
+                {totalStock > 0
+                  ? catches.length > 1
+                    ? `${amountWithUnit(totalStock, product.unit)} à venda em ${catches.length} pescas`
+                    : `${amountWithUnit(totalStock, product.unit)} à venda`
+                  : 'Sem pesca à venda no momento'}
               </p>
 
               {aside && <div className="mt-4 border-t border-gray-100 pt-4">{aside}</div>}
+
+              {catches.length > 0 && (
+                <div className="mt-5 border-t border-gray-100 pt-5">
+                <fieldset>
+                  <legend className="mb-2 text-[0.9375rem] font-medium text-gray-700">
+                    Escolha a pesca
+                  </legend>
+                  <div className="grid gap-2">
+                    {catches.map(item => {
+                      const selected = item.id === lotId
+                      return (
+                        <label
+                          key={item.id}
+                          className={`quex-press flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 ${
+                            selected
+                              ? 'border-navy-500 bg-navy-50 ring-2 ring-navy-500/25'
+                              : 'border-line bg-surface hover:border-navy-300'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="pesca"
+                            value={item.id}
+                            checked={selected}
+                            onChange={() => {
+                              setLotId(item.id)
+                              setQty(value => Math.max(1, Math.min(value, item.quantity)))
+                            }}
+                            className="h-5 w-5 shrink-0 accent-navy-500"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold text-brand">
+                              {catchTitle(item.caught_on, today)}
+                            </span>
+                            <span className="block text-sm text-gray-600">
+                              {amountWithUnit(item.quantity, product.unit)} · {goodUntilPhrase(item.good_until, today)}
+                            </span>
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+                </div>
+              )}
 
               {(isBuyer || !user) && (
                 <div className="mt-5 border-t border-gray-100 pt-5">

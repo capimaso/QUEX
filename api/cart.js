@@ -20,6 +20,10 @@ import {
   activePromotion,
   effectivePrice,
 } from './_lib/pricing.js'
+import {
+  loadCatchesByIds,
+  refreshExpiredCatches,
+} from './_lib/catches.js'
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=900&h=680&fit=crop'
@@ -104,11 +108,26 @@ async function getSellerInfo(ids) {
   }
 }
 
+function catchProblem(catchInfo, quantity) {
+  if (!catchInfo) return null
+  if (catchInfo.closed || catchInfo.expired) {
+    return 'Esta pesca não está mais à venda. Escolha outra data no anúncio.'
+  }
+  if (catchInfo.quantity <= 0) {
+    return 'Esta pesca esgotou. Escolha outra data no anúncio.'
+  }
+  if (quantity > catchInfo.quantity) {
+    return `Só restam ${catchInfo.quantity} desta pesca. Diminua a quantidade.`
+  }
+  return null
+}
+
 function mapItem(
   item,
   product,
   seller,
-  sellerUser
+  sellerUser,
+  catchInfo = null
 ) {
   const unitPrice =
     effectivePrice(product)
@@ -158,14 +177,34 @@ function mapItem(
       seller?.comercial ||
       sellerUser?.nome ||
       'Pescador local',
+    lot_id:
+      item.lote_id == null
+        ? null
+        : Number(item.lote_id),
+    catch: catchInfo
+      ? {
+          id: catchInfo.id,
+          caught_on: catchInfo.caught_on,
+          good_until: catchInfo.good_until,
+          quantity: catchInfo.quantity,
+          available: catchInfo.available,
+        }
+      : null,
+    problem: catchProblem(
+      catchInfo,
+      Number(item.quantidade || 0)
+    ),
     product: product
       ? {
           id: Number(
             product.id
           ),
-          quantity: Number(
-            product.quantidade
-          ),
+          // O limite do carrinho é o que resta da pesca escolhida.
+          quantity: catchInfo
+            ? (catchInfo.available ? catchInfo.quantity : 0)
+            : Number(
+                product.quantidade
+              ),
           price: unitPrice,
           original_price:
             Number(
@@ -220,6 +259,11 @@ async function loadCart(buyerId) {
     sellerIds
   )
 
+  const catches =
+    await loadCatchesByIds(
+      (rows || []).map(row => row.lote_id)
+    )
+
   const items =
     (rows || []).map(item => {
       const product =
@@ -271,7 +315,10 @@ async function loadCart(buyerId) {
             product
               ?.vendedor_id
           )
-        )
+        ),
+        item.lote_id == null
+          ? null
+          : catches?.get(Number(item.lote_id)) || null
       )
     })
 
@@ -328,6 +375,8 @@ export default async function handler(
     }
 
     if (req.method === 'GET') {
+      await refreshExpiredCatches()
+
       return ok(
         res,
         await loadCart(user.id)
@@ -343,6 +392,11 @@ export default async function handler(
 
       const addQuantity =
         Number(body.quantity)
+
+      const lotId =
+        body.lot_id == null || body.lot_id === ''
+          ? null
+          : Number(body.lot_id)
 
       if (
         !Number.isInteger(
@@ -375,11 +429,47 @@ export default async function handler(
         )
       }
 
+      // Cada item sai de uma pesca (o dia escolhido no anúncio).
+      const catches =
+        await loadCatchesByIds(
+          lotId == null ? [] : [lotId]
+        )
+      const catchSchema = catches !== null
+
+      if (catchSchema && !Number.isInteger(lotId)) {
+        return badRequest(
+          res,
+          'Escolha o dia da pesca antes de adicionar.'
+        )
+      }
+
+      const chosenCatch = catchSchema
+        ? catches.get(lotId)
+        : null
+
       if (
-        Number(
-          product.quantidade
-        ) < 1
+        catchSchema &&
+        (!chosenCatch ||
+          chosenCatch.product_id !== productId)
       ) {
+        return badRequest(
+          res,
+          'Essa pesca não pertence a este produto.'
+        )
+      }
+
+      if (catchSchema && !chosenCatch.available) {
+        return badRequest(
+          res,
+          'Essa pesca não está mais à venda. Escolha outro dia.'
+        )
+      }
+
+      const limit = catchSchema
+        ? chosenCatch.quantity
+        : Number(product.quantidade)
+
+      if (limit < 1) {
         return badRequest(
           res,
           'Produto sem estoque.'
@@ -392,7 +482,10 @@ export default async function handler(
       const existing =
         await selectOne(
           'item_carrinho',
-          `carrinho_id=eq.${encodeURIComponent(cart.id)}&produto_id=eq.${encodeURIComponent(productId)}`
+          `carrinho_id=eq.${encodeURIComponent(cart.id)}&produto_id=eq.${encodeURIComponent(productId)}` +
+            (catchSchema
+              ? `&lote_id=eq.${encodeURIComponent(lotId)}`
+              : '')
         )
 
       const nextQty =
@@ -401,9 +494,7 @@ export default async function handler(
             existing?.quantidade ||
               0
           ) + addQuantity,
-          Number(
-            product.quantidade
-          )
+          limit
         )
 
       const payload = {
@@ -429,6 +520,9 @@ export default async function handler(
               Number(cart.id),
             produto_id:
               productId,
+            ...(catchSchema
+              ? { lote_id: lotId }
+              : {}),
             ...payload,
           }
         )
@@ -501,12 +595,30 @@ export default async function handler(
         )
       }
 
+      const itemCatches =
+        item.lote_id == null
+          ? null
+          : await loadCatchesByIds([
+              item.lote_id,
+            ])
+      const itemCatch =
+        itemCatches?.get(Number(item.lote_id)) || null
+
+      if (itemCatch && !itemCatch.available) {
+        return badRequest(
+          res,
+          'Essa pesca não está mais à venda. Remova o item e escolha outro dia.'
+        )
+      }
+
       const nextQty =
         Math.min(
           quantity,
-          Number(
-            product.quantidade
-          )
+          itemCatch
+            ? itemCatch.quantity
+            : Number(
+                product.quantidade
+              )
         )
 
       if (nextQty < 1) {

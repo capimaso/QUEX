@@ -33,3 +33,11 @@ export function quantityLabel(unit) {
 export function pluralize(count, singular, plural) {
   return `${count} ${count === 1 ? singular : plural}`
 }
+
+// Quantidade com unidade por extenso: "10 kg", "1 unidade", "3 dúzias".
+export function amountWithUnit(amount, unit) {
+  const value = Number(amount) || 0
+  if (unit === 'unidade') return pluralize(value, 'unidade', 'unidades')
+  if (unit === 'duzia') return pluralize(value, 'dúzia', 'dúzias')
+  return `${value} kg`
+}

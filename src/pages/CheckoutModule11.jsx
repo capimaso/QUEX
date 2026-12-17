@@ -35,6 +35,7 @@ import {
   cashUnavailableReason,
   PAYMENT_METHODS,
 } from '@/lib/payment'
+import { shortDate } from '@/lib/catches'
 
 const PAYMENT_ICONS = {
   pix: WalletCards,
@@ -414,8 +415,9 @@ export default function CheckoutModule11() {
                           <p className="truncate text-sm font-medium text-[#0D1273]">
                             {item.product_name}
                           </p>
-                          <p className="text-xs text-gray-400">
+                          <p className="text-xs text-gray-500">
                             {item.quantity} × {money(item.product_price)}
+                            {item.catch && ` · pesca de ${shortDate(item.catch.caught_on)}`}
                           </p>
                         </div>
 

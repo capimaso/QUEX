@@ -87,8 +87,6 @@ export async function saveProduct(
     description:
       form.description,
     price: Number(form.price),
-    quantity:
-      Number(form.quantity),
     unit: form.unit,
     active:
       Boolean(form.active),
@@ -116,6 +114,15 @@ export async function saveProduct(
   }
 
   if (id === 'new') {
+    // A quantidade vem das pescas; a primeira pode ir junto do cadastro.
+    if (Number(form.first_catch?.quantity) > 0) {
+      payload.first_catch = {
+        caught_on: form.first_catch.caught_on,
+        shelf_days: Number(form.first_catch.shelf_days),
+        quantity: Number(form.first_catch.quantity),
+      }
+    }
+
     return (
       await apiRequest(
         '/api/products',
@@ -279,7 +286,8 @@ export async function listCart() {
 export async function addToCart(
   _user,
   product,
-  quantity
+  quantity,
+  lotId = null
 ) {
   return apiRequest(
     '/api/cart',
@@ -288,10 +296,36 @@ export async function addToCart(
       body: JSON.stringify({
         product_id:
           product.id,
+        lot_id: lotId,
         quantity,
       }),
     }
   )
+}
+
+// Pescas do vendedor (módulo 20).
+export async function addCatch(productId, { caught_on, shelf_days, quantity }) {
+  const data = await apiRequest('/api/products?resource=catches', {
+    method: 'POST',
+    body: JSON.stringify({
+      product_id: productId,
+      caught_on,
+      shelf_days: Number(shelf_days),
+      quantity: Number(quantity),
+    }),
+  })
+  return data.catch
+}
+
+export async function updateCatch(id, changes) {
+  const data = await apiRequest(
+    `/api/products?resource=catches&id=${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }
+  )
+  return data.catch
 }
 
 export async function updateCartItem(

@@ -38,6 +38,15 @@ import {
   buildSellerRelevance,
   sortByRelevance,
 } from './_lib/relevance.js'
+import {
+  MAX_SHELF_DAYS,
+  addDays,
+  loadCatches,
+  mapCatch,
+  refreshExpiredCatches,
+  todaySP,
+  validIsoDate,
+} from './_lib/catches.js'
 
 const fallbackImage =
   'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=900&h=680&fit=crop'
@@ -68,7 +77,8 @@ function normalizeUnit(value) {
 function mapProduct(
   row,
   seller = null,
-  sellerUser = null
+  sellerUser = null,
+  catches = undefined
 ) {
   const photoRefs =
     parsePhotoRefs(row.fotos_url)
@@ -135,9 +145,20 @@ function mapProduct(
       effectivePrice(row),
     discount_percent:
       discountPercent,
-    quantity: Number(
-      row.quantidade || 0
-    ),
+    // Com as pescas carregadas, o disponível é a soma das que estão à venda
+    // (mais exato que produto.quantidade, que só se ajusta de tempos em tempos).
+    quantity: Array.isArray(catches)
+      ? catches
+          .filter(item => item.available)
+          .reduce((sum, item) => sum + item.quantity, 0)
+      : Number(
+          row.quantidade || 0
+        ),
+    catches: Array.isArray(catches) ? catches : [],
+    freshest_catch:
+      (Array.isArray(catches) &&
+        catches.find(item => item.available)?.caught_on) ||
+      null,
     unit: normalizeUnit(
       row.unidade
     ),
@@ -159,8 +180,16 @@ function mapProduct(
   }
 }
 
-async function decorateProducts(rows) {
+async function decorateProducts(
+  rows,
+  { catchHistory = false } = {}
+) {
   if (!rows?.length) return []
+
+  const catchMap = await loadCatches(
+    rows.map(row => row.id),
+    { includeHistory: catchHistory }
+  )
 
   const ids = [
     ...new Set(
@@ -225,7 +254,10 @@ async function decorateProducts(rows) {
       ),
       userMap.get(
         Number(row.vendedor_id)
-      )
+      ),
+      catchMap
+        ? catchMap.get(Number(row.id)) || []
+        : undefined
     )
   )
 }
@@ -340,6 +372,154 @@ async function getOwnedProduct(
   )
 }
 
+/*
+  Pesca nova: dia da pesca, quantidade e por quantos dias ela é boa.
+  `valido_ate` = dia da pesca + dias de validade (último dia à venda).
+*/
+function parseCatchInput(body) {
+  const today = todaySP()
+  const caughtOn = validIsoDate(body?.caught_on) || null
+  const shelfDays = Number(body?.shelf_days)
+  const quantity = Number(body?.quantity)
+
+  if (!caughtOn) {
+    return { error: 'Informe o dia da pesca.' }
+  }
+
+  if (caughtOn > today) {
+    return { error: 'O dia da pesca não pode ser no futuro.' }
+  }
+
+  if (caughtOn < addDays(today, -365)) {
+    return { error: 'O dia da pesca está muito no passado.' }
+  }
+
+  if (
+    !Number.isInteger(shelfDays) ||
+    shelfDays < 1 ||
+    shelfDays > MAX_SHELF_DAYS
+  ) {
+    return {
+      error: `Diga por quantos dias a pesca fica boa (de 1 a ${MAX_SHELF_DAYS}).`,
+    }
+  }
+
+  const goodUntil = addDays(caughtOn, shelfDays)
+
+  if (goodUntil < today) {
+    return {
+      error: 'Com essa validade a pesca já passou do ponto. Confira o dia e os dias de validade.',
+    }
+  }
+
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 100000
+  ) {
+    return { error: 'Informe a quantidade pescada (número inteiro, a partir de 1).' }
+  }
+
+  return {
+    value: {
+      data_pesca: caughtOn,
+      valido_ate: goodUntil,
+      quantidade: quantity,
+      quantidade_inicial: quantity,
+    },
+  }
+}
+
+async function insertCatch(productId, value) {
+  return insertOne('produto_lote', {
+    produto_id: Number(productId),
+    ...value,
+  })
+}
+
+/*
+  /api/products?resource=catches
+    POST  { product_id, caught_on, shelf_days, quantity }  registra a pesca
+    PATCH ?id=  { quantity }  corrige quanto ainda tem
+    PATCH ?id=  { close: true }  tira a pesca de venda
+*/
+async function handleCatches(req, res, user) {
+  if (user.tipo !== 'vendedor') {
+    return forbidden(res, 'Somente vendedores registram pescas.')
+  }
+
+  const body = readBody(req)
+
+  if (req.method === 'POST') {
+    const owned = await getOwnedProduct(user.id, Number(body.product_id))
+
+    if (!owned) {
+      return notFound(res, 'Produto não encontrado na sua loja.')
+    }
+
+    const parsed = parseCatchInput(body)
+    if (parsed.error) return badRequest(res, parsed.error)
+
+    const row = await insertCatch(owned.id, parsed.value)
+
+    return res.status(201).json({ catch: mapCatch(row) })
+  }
+
+  if (req.method === 'PATCH') {
+    const id = Number(req.query?.id)
+
+    if (!Number.isInteger(id)) {
+      return badRequest(res, 'Pesca inválida.')
+    }
+
+    const current = await selectOne(
+      'produto_lote',
+      `id=eq.${encodeURIComponent(id)}`
+    )
+
+    const owned = current
+      ? await getOwnedProduct(user.id, current.produto_id)
+      : null
+
+    if (!current || !owned) {
+      return notFound(res, 'Pesca não encontrada na sua loja.')
+    }
+
+    const payload = {}
+
+    if (body.close === true) {
+      payload.encerrado_em = new Date().toISOString()
+    } else {
+      const quantity = Number(body.quantity)
+
+      if (
+        !Number.isInteger(quantity) ||
+        quantity < 0 ||
+        quantity > 100000
+      ) {
+        return badRequest(res, 'Informe quanto ainda tem (número inteiro).')
+      }
+
+      payload.quantidade = quantity
+      payload.quantidade_inicial = Math.max(
+        Number(current.quantidade_inicial || 0),
+        quantity,
+        1
+      )
+    }
+
+    const row = await updateOne(
+      'produto_lote',
+      `id=eq.${encodeURIComponent(id)}`,
+      payload
+    )
+
+    return ok(res, { catch: mapCatch(row || { ...current, ...payload }) })
+  }
+
+  return res.status(405).json({ error: 'Método não permitido.' })
+}
+
 function productMatchesSearch(
   product,
   search
@@ -375,6 +555,8 @@ export default async function handler(
     }
 
     if (req.method === 'GET') {
+      await refreshExpiredCatches()
+
       const id = req.query?.id
       let activeOnly =
         req.query?.active !==
@@ -503,7 +685,12 @@ export default async function handler(
 
       let products =
         await decorateProducts(
-          rows || []
+          rows || [],
+          {
+            catchHistory:
+              !activeOnly &&
+              viewer?.tipo === 'vendedor',
+          }
         )
 
       if (
@@ -623,6 +810,10 @@ export default async function handler(
         })
     }
 
+    if (req.query?.resource === 'catches') {
+      return handleCatches(req, res, user)
+    }
+
     if (req.method === 'POST') {
       if (
         user.tipo !==
@@ -651,8 +842,12 @@ export default async function handler(
         cleanText(body.name)
       const price =
         Number(body.price)
-      const quantity =
-        Number(body.quantity)
+      // A quantidade vem das pescas. A primeira pode vir junto do cadastro.
+      const firstCatch =
+        body.first_catch &&
+        Number(body.first_catch.quantity) > 0
+          ? parseCatchInput(body.first_catch)
+          : null
       const waterType =
         cleanText(
           body.water_type
@@ -709,15 +904,10 @@ export default async function handler(
         )
       }
 
-      if (
-        !Number.isInteger(
-          quantity
-        ) ||
-        quantity < 0
-      ) {
+      if (firstCatch?.error) {
         return badRequest(
           res,
-          'A quantidade deve ser um número inteiro não negativo.'
+          firstCatch.error
         )
       }
 
@@ -766,8 +956,8 @@ export default async function handler(
               cleanText(
                 body.description
               ) || null,
-            quantidade:
-              quantity,
+            // O total vem das pescas (gatilho do módulo 20).
+            quantidade: 0,
             fotos_url:
               serializePhotoRefs(
                 photoRefs
@@ -793,9 +983,21 @@ export default async function handler(
           }
         )
 
+      let savedRow = row
+
+      if (firstCatch?.value) {
+        await insertCatch(row.id, firstCatch.value)
+        savedRow =
+          (await selectOne(
+            'produto',
+            `id=eq.${encodeURIComponent(row.id)}`
+          )) || row
+      }
+
       const [product] =
         await decorateProducts(
-          [row]
+          [savedRow],
+          { catchHistory: true }
         )
 
       return res
@@ -928,13 +1130,7 @@ export default async function handler(
           Number(body.price)
       }
 
-      if (
-        body.quantity !==
-        undefined
-      ) {
-        payload.quantidade =
-          Number(body.quantity)
-      }
+      // A quantidade não se edita aqui: vem das pescas (resource=catches).
 
       if (
         body.active !==
@@ -994,21 +1190,6 @@ export default async function handler(
         )
       }
 
-      if (
-        payload.quantidade !==
-          undefined &&
-        (
-          !Number.isInteger(
-            payload.quantidade
-          ) ||
-          payload.quantidade < 0
-        )
-      ) {
-        return badRequest(
-          res,
-          'A quantidade deve ser um inteiro não negativo.'
-        )
-      }
 
       if (
         payload.tipo_agua !==
@@ -1084,7 +1265,8 @@ export default async function handler(
 
       const [product] =
         await decorateProducts(
-          [row]
+          [row],
+          { catchHistory: true }
         )
 
       return ok(res, {
